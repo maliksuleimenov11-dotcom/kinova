@@ -56,7 +56,7 @@ let discoveryLoadedKind = "popular";
 function appendCatalogActions(card, film, source) {
   if (catalog.has(film.id)) {
     const label = document.createElement("p");
-    label.className = "film-status";
+    label.className = "film-status my-4 text-body text-primary-container wrap-anywhere";
     label.textContent = `В списке „${catalogLists.find((list) => list.status === catalog.get(film.id).status).title}“`;
     label.tabIndex = -1;
     card.append(label);
@@ -82,7 +82,7 @@ function renderDiscovery(focusId) {
     const card = createCard(film);
     if (discoveryLoadedKind === "premieres") {
       const date = document.createElement("p");
-      date.className = "premiere-date";
+      date.className = "premiere-date my-4 text-label text-on-surface-variant wrap-anywhere";
       date.textContent = film.premiereRu ? `Премьера в России: ${film.premiereRu.split("-").reverse().join(".")}` : "Дата премьеры не указана";
       card.append(date);
     }
@@ -565,7 +565,7 @@ function renderCatalog(focusId) {
       move.addEventListener("click", () => moveFilm(film.id, list.target));
       card.append(move);
       const personal = document.createElement("p");
-      personal.className = "film-status";
+      personal.className = "film-status my-4 text-body text-primary-container wrap-anywhere";
       personal.textContent = film.personalRating == null ? "Моя оценка: не указана" : `Моя оценка: ${film.personalRating} из 10`;
       const edit = document.createElement("button");
       edit.type = "button";
@@ -747,23 +747,25 @@ function moveFilm(id, target) {
 
 function createCard(film) {
   const card = document.createElement("article");
-  card.className = "film-card";
+  card.className = "film-card min-w-0";
   card.dataset.filmId = film.id;
   const poster = document.createElement("div");
-  poster.className = "poster";
+  poster.className = "poster grid aspect-[2/3] place-items-center overflow-hidden rounded-md3-md bg-surface-container text-label text-on-surface-variant max-[600px]:max-h-[460px]";
   poster.textContent = "Нет постера";
   const title = film.nameRu || film.nameOriginal || "Без названия";
   if (film.poster) {
     const image = document.createElement("img");
+    image.className = "block h-full w-full object-cover";
     image.alt = `Постер: ${title}`;
     image.addEventListener("error", () => { poster.textContent = "Нет постера"; }, { once: true });
     image.src = film.poster;
     poster.replaceChildren(image);
   }
   const heading = document.createElement("h3");
+  heading.className = "mt-4 mb-2 text-title font-semibold text-on-surface wrap-anywhere";
   heading.textContent = title;
   const meta = document.createElement("p");
-  meta.className = "film-meta";
+  meta.className = "film-meta m-0 flex flex-wrap gap-x-4 gap-y-2 text-label text-on-surface-variant";
   const year = document.createElement("span");
   year.textContent = film.year ?? "Год не указан";
   const rating = document.createElement("span");

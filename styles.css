@@ -11,18 +11,9 @@ button:where(:not(#search-form button)):disabled { cursor: wait; opacity: .65; }
 .demo-note:where(:not(#search-note)) span { color: #c4e69b; }
 .error:where(:not(#input-error)) { color: #ffb4a9; margin-block: 10px 0; font-size: 14px; }
 .error:where(:not(#input-error)):empty { display: none; }
-.results-section { border-top: 1px solid #343a35; padding-block: 28px 64px; min-height: 280px; }
-.results-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-h2 { margin: 0; font-size: 19px; font-weight: 550; }
-#result-count { color: #aeb9a7; font-size: 12px; }
-.status { color: #aeb9a7; font-size: 14px; line-height: 1.7; margin-block: 28px; }
-.status:empty { display: none; }
-.film-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
-.film-card { min-width: 0; }
-.poster { aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; background: #242c26; display: grid; place-items: center; color: #aeb9a7; }
-.poster img { width: 100%; height: 100%; object-fit: cover; }
-.film-card h3 { font-size: 18px; line-height: 1.4; margin: 14px 0 8px; overflow-wrap: anywhere; }
-.film-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: #b5bcb5; font-size: 13px; line-height: 1.6; margin: 0; }
+h2:where(:not(#results-title)) { margin: 0; font-size: 19px; font-weight: 550; }
+.status:where(:not(#search-status)) { color: #aeb9a7; font-size: 14px; line-height: 1.7; margin-block: 28px; }
+.status:where(:not(#search-status)):empty { display: none; }
 footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #343a35; padding-block: 24px; color: #9ba59b; font-size: 12px; }
 .catalog-section { border-top: 1px solid #343a35; padding-block: 28px 64px; }
 .discover-section { border-top: 1px solid #343a35; padding-block: 28px 48px; }
@@ -31,8 +22,7 @@ footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1
 .discover-form select { display: block; width: 100%; min-height: 54px; padding: 12px; font: inherit; color: inherit; background: #202622; border: 1px solid #4b554a; border-radius: 10px; }
 .discover-form button { white-space: normal; max-width: 100%; }
 #discover-results-title { font-size: 18px; overflow-wrap: anywhere; margin-top: 28px; }
-.premiere-date { color: #b5bcb5; font-size: 13px; line-height: 1.6; }
-.catalog-section h3 { font-size: 18px; }
+.catalog-section h3:where(:not(.film-card h3)) { font-size: 18px; }
 .catalog-search { margin-top: 24px; }
 .catalog-import { margin-top: 20px; }
 .import-preview { border: 1px solid #4b554a; border-radius: 10px; padding: 16px; margin-top: 16px; overflow-wrap: anywhere; }
@@ -50,7 +40,6 @@ footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1
 .rating-form textarea { display: block; width: 100%; min-height: 110px; padding: 10px; resize: vertical; font: inherit; color: inherit; background: #202622; border: 1px solid #4b554a; border-radius: 6px; }
 .rating-form label { margin-top: 12px; }
 .film-review { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: #d6ddd3; }
-.film-status { color: #c4e69b; line-height: 1.6; overflow-wrap: anywhere; }
 #catalog-status { color: #c4e69b; line-height: 1.6; }
 #catalog-status:empty { display: none; }
 .about-section { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; border-top: 1px solid #343a35; padding-block: 32px 48px; }
@@ -66,7 +55,5 @@ footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1
 @media (max-width: 600px) {
   button:where(:not(#search-form button)) { min-width: 96px; padding-inline: 14px; }
   button:where(:not(#search-form button)) span { margin-left: 4px; }
-  .film-grid { grid-template-columns: 1fr; gap: 28px; }
-  .poster { max-height: 460px; }
   footer { flex-direction: column; }
 }

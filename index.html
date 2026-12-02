@@ -73,10 +73,10 @@
       </form>
       <p id="search-note" class="demo-note mt-4 mb-0 text-label text-on-surface-variant"><span aria-hidden="true" class="text-primary-container">○</span> Поиск через Kinopoisk API Unofficial · Показываем первую страницу результатов.</p>
     </section>
-    <section class="results-section" aria-labelledby="results-title">
-      <div class="results-heading"><h2 id="results-title">Результаты поиска</h2><span id="result-count"></span></div>
-      <p id="search-status" class="status" role="status" aria-live="polite">Здесь появятся фильмы. Введите название и нажмите «Найти».</p>
-      <div id="results" class="film-grid" aria-busy="false"></div>
+    <section class="results-section min-h-[280px] border-0 border-t border-solid border-outline pt-8 pb-16" aria-labelledby="results-title">
+      <div class="results-heading flex items-center justify-between gap-4"><h2 id="results-title" class="m-0 text-title font-semibold text-on-surface">Результаты поиска</h2><span id="result-count" class="text-label text-on-surface-variant"></span></div>
+      <p id="search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Здесь появятся фильмы. Введите название и нажмите «Найти».</p>
+      <div id="results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
     <section class="discover-section" aria-labelledby="discover-title">
       <h2 id="discover-title">Что посмотреть</h2>
@@ -98,7 +98,7 @@
       <p class="demo-note">Премьеры — выход фильмов в России, а не месячный топ. Месяцы определяются по UTC+5. Показываем не более 20 карточек.</p>
       <h3 id="discover-results-title">Подборка ещё не загружена</h3>
       <p id="discover-status" class="status" role="status" aria-live="polite">Выберите подборку и нажмите „Показать подборку“</p>
-      <div id="discover-results" class="film-grid" aria-busy="false"></div>
+      <div id="discover-results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
     <section class="catalog-section" aria-labelledby="catalog-title">
       <h2 id="catalog-title" tabindex="-1">Мой каталог</h2>
@@ -142,10 +142,10 @@
       </div>
       <h3>Хочу посмотреть <span id="watchlist-count">0</span></h3>
       <p id="watchlist-empty" class="status">Пока нет фильмов. Добавьте фильм из поиска</p>
-      <div id="watchlist" class="film-grid"></div>
+      <div id="watchlist" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
       <h3>Просмотрено <span id="watched-count">0</span></h3>
       <p id="watched-empty" class="status">Пока нет фильмов. Добавьте фильм из поиска</p>
-      <div id="watched" class="film-grid"></div>
+      <div id="watched" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
     </section>
     <section class="about-section" aria-labelledby="about-title">
       <div class="about-copy">

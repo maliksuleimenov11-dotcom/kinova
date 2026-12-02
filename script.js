@@ -56,7 +56,7 @@ let discoveryLoadedKind = "popular";
 function appendCatalogActions(card, film, source) {
   if (catalog.has(film.id)) {
     const label = document.createElement("p");
-    label.className = "film-status my-4 text-body text-primary-container wrap-anywhere";
+    label.className = "film-status my-4 text-body text-primary-container wrap-anywhere focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4";
     label.textContent = `В списке „${catalogLists.find((list) => list.status === catalog.get(film.id).status).title}“`;
     label.tabIndex = -1;
     card.append(label);
@@ -66,7 +66,7 @@ function appendCatalogActions(card, film, source) {
     for (const list of catalogLists) {
       const add = document.createElement("button");
       add.type = "button";
-      add.className = "film-action";
+      add.className = "film-action box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-primary text-on-primary hover:bg-surface-container-high";
       add.textContent = list.title;
       add.disabled = catalogChangesBlocked();
       add.addEventListener("click", () => addToCatalog(film, list.status, source));
@@ -559,7 +559,7 @@ function renderCatalog(focusId) {
       const card = createCard(film);
       const move = document.createElement("button");
       move.type = "button";
-      move.className = "film-action";
+      move.className = "film-action box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-primary text-on-primary hover:bg-surface-container-high";
       move.textContent = list.action;
       move.disabled = catalogChangesBlocked() || ratingEditor?.id === film.id;
       move.addEventListener("click", () => moveFilm(film.id, list.target));
@@ -569,7 +569,7 @@ function renderCatalog(focusId) {
       personal.textContent = film.personalRating == null ? "Моя оценка: не указана" : `Моя оценка: ${film.personalRating} из 10`;
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.className = "film-action";
+      edit.className = "film-action box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-primary text-on-primary hover:bg-surface-container-high";
       edit.textContent = "Оценка и отзыв";
       edit.disabled = catalogChangesBlocked();
       edit.addEventListener("click", () => openRatingEditor(film.id));
@@ -577,13 +577,13 @@ function renderCatalog(focusId) {
       if (ratingEditor?.id === film.id) card.append(ratingEditor.form);
       if (film.review) {
         const review = document.createElement("p");
-        review.className = "film-review";
+        review.className = "film-review my-4 text-body whitespace-pre-wrap text-on-surface wrap-anywhere";
         review.textContent = `Мой отзыв: ${film.review}`;
         card.append(review);
       }
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "film-action film-remove";
+      remove.className = "film-action film-remove box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-error-container text-error hover:bg-surface-container-high";
       remove.dataset.action = "delete";
       remove.textContent = "Удалить из каталога";
       remove.disabled = catalogChangesBlocked() || ratingEditor?.id === film.id;
@@ -621,15 +621,17 @@ function openRatingEditor(id) {
   }
   const film = catalog.get(id);
   const editorForm = document.createElement("form");
-  editorForm.className = "rating-form";
+  editorForm.className = "rating-form mt-4 rounded-md3-md border border-solid border-outline bg-surface-container p-4";
   editorForm.noValidate = true;
   const note = document.createElement("p");
-  note.className = "demo-note";
+  note.className = "demo-note my-4 text-label text-on-surface-variant";
   note.textContent = "Открытие формы другого фильма отменит несохранённый ввод.";
   const label = document.createElement("label");
+  label.className = "mt-4 mb-2 block text-label text-on-surface";
   label.htmlFor = `personal-rating-${id}`;
   label.textContent = "Моя оценка";
   const select = document.createElement("select");
+  select.className = "box-border block min-h-14 min-w-0 w-full rounded-md3-sm border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface aria-[invalid=true]:border-error focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4";
   select.id = label.htmlFor;
   for (let number = 0; number <= 10; number++) {
     const option = document.createElement("option");
@@ -640,22 +642,24 @@ function openRatingEditor(id) {
   select.value = film.personalRating == null ? "" : String(film.personalRating);
   const validation = document.createElement("p");
   validation.id = `rating-error-${id}`;
-  validation.className = "error";
+  validation.className = "error mt-2 mb-0 text-label text-error empty:hidden";
   validation.setAttribute("role", "alert");
   select.setAttribute("aria-describedby", validation.id);
   const reviewLabel = document.createElement("label");
+  reviewLabel.className = "mt-4 mb-2 block text-label text-on-surface";
   reviewLabel.htmlFor = `review-${id}`;
   reviewLabel.textContent = "Отзыв";
   const reviewInput = document.createElement("textarea");
+  reviewInput.className = "box-border block min-h-28 min-w-0 w-full rounded-md3-sm border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface aria-[invalid=true]:border-error focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 resize-y";
   reviewInput.id = reviewLabel.htmlFor;
   reviewInput.rows = 5;
   reviewInput.value = film.review || "";
   const reviewCount = document.createElement("p");
   reviewCount.id = `review-count-${id}`;
-  reviewCount.className = "demo-note";
+  reviewCount.className = "demo-note my-4 text-label text-on-surface-variant";
   const reviewError = document.createElement("p");
   reviewError.id = `review-error-${id}`;
-  reviewError.className = "error";
+  reviewError.className = "error mt-2 mb-0 text-label text-error empty:hidden";
   reviewError.setAttribute("role", "alert");
   reviewInput.setAttribute("aria-describedby", `${reviewCount.id} ${reviewError.id}`);
   function updateReviewCount() {
@@ -666,9 +670,11 @@ function openRatingEditor(id) {
   reviewInput.addEventListener("input", updateReviewCount);
   updateReviewCount();
   const save = document.createElement("button");
+  save.className = "box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-primary text-on-primary hover:bg-surface-container-high";
   save.type = "submit";
   save.textContent = "Сохранить";
   const cancel = document.createElement("button");
+  cancel.className = "box-border mt-4 min-h-14 min-w-12 w-full cursor-pointer rounded-md3-md border border-solid border-outline px-4 py-4 font-system text-body font-semibold whitespace-normal focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant bg-primary text-on-primary hover:bg-surface-container-high";
   cancel.type = "button";
   cancel.textContent = "Отмена";
   cancel.addEventListener("click", () => closeRatingEditor(id));

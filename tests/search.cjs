@@ -498,7 +498,7 @@ async function run() {
   finalPage.nodes.watchlist.children.find((card) => card.dataset.filmId === 12).children[5].listeners.click();
   editingCard().children[5].listeners.click();
   assert.equal(editingCard().children[6].children[5].value, "Черновик");
-  assert.equal(finalPage.nodes.watchlist.children.filter((card) => card.children[6]?.className === "rating-form").length, 1);
+  assert.equal(finalPage.nodes.watchlist.children.filter((card) => /(?:^|\s)rating-form(?:\s|$)/.test(card.children[6]?.className || "")).length, 1);
 
   for (const broken of [{ personalRating: 0 }, { personalRating: 1.5 }, { personalRating: "8" }, { review: 123 }, { review: "я".repeat(501) }]) {
     const raw = JSON.stringify({ version: 2, films: [{ ...validFilm, personalRating: null, review: "", ...broken }] });
@@ -705,7 +705,7 @@ async function run() {
   const beforeEditorRead = reads;
   await chooseFile(importData);
   assert.equal(reads, beforeEditorRead);
-  assert.equal(importPage.nodes.watchlist.children[0].children[6].className, "rating-form");
+  assert.match(importPage.nodes.watchlist.children[0].children[6].className, /(?:^|\s)rating-form(?:\s|$)/);
   assert.equal(importPage.networkCalls(), 0);
   assert.equal(importPage.writes(), 0);
   assert.equal(importPage.values.get("unrelated"), "keep");

@@ -3,7 +3,7 @@
 const { copyFile, lstat, mkdir, readdir } = require("node:fs/promises");
 const path = require("node:path");
 
-const publicFiles = ["index.html", "styles.css", "script.js"];
+const publicFiles = ["index.html", "styles.css", "script.js", "images/logo.jpg"];
 
 async function build(root = __dirname) {
   const output = path.join(root, "dist");
@@ -16,6 +16,12 @@ async function build(root = __dirname) {
     const info = await lstat(output);
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("Invalid output");
     for (const entry of await readdir(output, { withFileTypes: true })) {
+      if (entry.name === "images" && entry.isDirectory() && !entry.isSymbolicLink()) {
+        for (const image of await readdir(path.join(output, "images"), { withFileTypes: true })) {
+          if (image.name !== "logo.jpg" || !image.isFile() || image.isSymbolicLink()) throw new Error("Unexpected output file");
+        }
+        continue;
+      }
       if (!publicFiles.includes(entry.name) || !entry.isFile() || entry.isSymbolicLink()) {
         throw new Error("Unexpected output file");
       }
@@ -24,13 +30,16 @@ async function build(root = __dirname) {
     if (error.code !== "ENOENT") throw error;
   }
   await mkdir(output, { recursive: true });
+  const imageDirectory = await lstat(path.join(root, "images"));
+  if (!imageDirectory.isDirectory() || imageDirectory.isSymbolicLink()) throw new Error("Invalid source");
+  await mkdir(path.join(output, "images"), { recursive: true });
   for (const name of publicFiles) await copyFile(path.join(root, name), path.join(output, name));
   return publicFiles.slice();
 }
 
 if (require.main === module) {
   build().then((files) => console.log(`Сборка готова: dist (${files.join(", ")}).`)).catch(() => {
-    console.error("Сборка остановлена. Проверьте исходные файлы и папку dist: допустимы только index.html, styles.css и script.js, без ссылок и вложенных папок. Файлы автоматически не удаляются.");
+    console.error("Сборка остановлена. Проверьте исходные файлы и папку dist: допустимы только index.html, styles.css, script.js и images/logo.jpg, без символических ссылок. Файлы автоматически не удаляются.");
     process.exitCode = 1;
   });
 }

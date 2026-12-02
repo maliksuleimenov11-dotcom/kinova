@@ -78,26 +78,26 @@
       <p id="search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Здесь появятся фильмы. Введите название и нажмите «Найти».</p>
       <div id="results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
-    <section class="discover-section" aria-labelledby="discover-title">
-      <h2 id="discover-title">Что посмотреть</h2>
-      <p class="demo-note">Данные Kinopoisk API Unofficial. Подборки используют общий лимит API сайта и могут обновляться с задержкой до часа. Понравившийся фильм можно добавить в любой из личных списков.</p>
-      <form id="discover-form" class="discover-form" novalidate>
-        <div>
-          <label for="discover-kind">Подборка</label>
-          <select id="discover-kind" name="kind">
+    <section class="discover-section border-0 border-t border-solid border-outline pt-8 pb-12" aria-labelledby="discover-title">
+      <h2 id="discover-title" class="m-0 text-title font-semibold text-on-surface">Что посмотреть</h2>
+      <p class="demo-note my-4 text-label text-on-surface-variant">Данные Kinopoisk API Unofficial. Подборки используют общий лимит API сайта и могут обновляться с задержкой до часа. Понравившийся фильм можно добавить в любой из личных списков.</p>
+      <form id="discover-form" class="discover-form mt-6 flex flex-wrap items-end gap-4" novalidate>
+        <div class="min-w-0 flex-[1_1_224px]">
+          <label for="discover-kind" class="mb-2 block text-label text-on-surface">Подборка</label>
+          <select id="discover-kind" name="kind" class="box-border block min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
             <option value="popular">Популярные сейчас</option>
             <option value="premieres">Премьеры месяца</option>
           </select>
         </div>
-        <div id="discover-month-field" hidden>
-          <label for="discover-month">Месяц премьер</label>
-          <select id="discover-month" name="month" disabled></select>
+        <div id="discover-month-field" class="min-w-0 flex-[1_1_224px]" hidden>
+          <label for="discover-month" class="mb-2 block text-label text-on-surface">Месяц премьер</label>
+          <select id="discover-month" name="month" class="box-border block min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" disabled></select>
         </div>
-        <button id="discover-submit" type="submit">Показать подборку</button>
+        <button id="discover-submit" type="submit" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4">Показать подборку</button>
       </form>
-      <p class="demo-note">Премьеры — выход фильмов в России, а не месячный топ. Месяцы определяются по UTC+5. Показываем не более 20 карточек.</p>
-      <h3 id="discover-results-title">Подборка ещё не загружена</h3>
-      <p id="discover-status" class="status" role="status" aria-live="polite">Выберите подборку и нажмите „Показать подборку“</p>
+      <p class="demo-note my-4 text-label text-on-surface-variant">Премьеры — выход фильмов в России, а не месячный топ. Месяцы определяются по UTC+5. Показываем не более 20 карточек.</p>
+      <h3 id="discover-results-title" class="mt-8 mb-4 text-title font-semibold text-on-surface wrap-anywhere">Подборка ещё не загружена</h3>
+      <p id="discover-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Выберите подборку и нажмите „Показать подборку“</p>
       <div id="discover-results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
     <section class="catalog-section" aria-labelledby="catalog-title">

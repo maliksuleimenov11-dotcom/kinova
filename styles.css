@@ -1,27 +1,21 @@
 * { box-sizing: border-box; }
-label:where(:not([for="query"])) { display: block; font-size: 13px; margin-bottom: 10px; }
+label:where(:not([for="query"], #discover-form label)) { display: block; font-size: 13px; margin-bottom: 10px; }
 input:where(:not(#query)) { min-width: 0; width: 100%; min-height: 54px; border: 1px solid #4b554a; border-radius: 10px; padding: 14px 16px; background: #202622; color: #fff; font: inherit; }
 input:where(:not(#query))::placeholder { color: #9fa99e; }
-button:where(:not(#search-form button)) { min-width: 118px; min-height: 54px; border: 0; border-radius: 10px; padding: 12px 20px; background: #c4e69b; color: #1b2815; font: inherit; font-weight: 650; cursor: pointer; }
-button:where(:not(#search-form button)) span { margin-left: 12px; }
-button:where(:not(#search-form button)):hover { background: #d6f1b6; }
-button:where(:not(#search-form button)):disabled { cursor: wait; opacity: .65; }
-:focus-visible:where(:not(#query, #search-form button)) { outline: 3px solid #e2f4c7; outline-offset: 4px; }
-.demo-note:where(:not(#search-note)) { color: #aeb9a7; font-size: 12px; line-height: 1.7; }
-.demo-note:where(:not(#search-note)) span { color: #c4e69b; }
+button:where(:not(#search-form button, #discover-submit)) { min-width: 118px; min-height: 54px; border: 0; border-radius: 10px; padding: 12px 20px; background: #c4e69b; color: #1b2815; font: inherit; font-weight: 650; cursor: pointer; }
+button:where(:not(#search-form button, #discover-submit)) span { margin-left: 12px; }
+button:where(:not(#search-form button, #discover-submit)):hover { background: #d6f1b6; }
+button:where(:not(#search-form button, #discover-submit)):disabled { cursor: wait; opacity: .65; }
+:focus-visible:where(:not(#query, #search-form button, #discover-form select, #discover-submit)) { outline: 3px solid #e2f4c7; outline-offset: 4px; }
+.demo-note:where(:not(#search-note, .discover-section .demo-note)) { color: #aeb9a7; font-size: 12px; line-height: 1.7; }
+.demo-note:where(:not(#search-note, .discover-section .demo-note)) span { color: #c4e69b; }
 .error:where(:not(#input-error)) { color: #ffb4a9; margin-block: 10px 0; font-size: 14px; }
 .error:where(:not(#input-error)):empty { display: none; }
-h2:where(:not(#results-title)) { margin: 0; font-size: 19px; font-weight: 550; }
-.status:where(:not(#search-status)) { color: #aeb9a7; font-size: 14px; line-height: 1.7; margin-block: 28px; }
-.status:where(:not(#search-status)):empty { display: none; }
+h2:where(:not(#results-title, #discover-title)) { margin: 0; font-size: 19px; font-weight: 550; }
+.status:where(:not(#search-status, #discover-status)) { color: #aeb9a7; font-size: 14px; line-height: 1.7; margin-block: 28px; }
+.status:where(:not(#search-status, #discover-status)):empty { display: none; }
 footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #343a35; padding-block: 24px; color: #9ba59b; font-size: 12px; }
 .catalog-section { border-top: 1px solid #343a35; padding-block: 28px 64px; }
-.discover-section { border-top: 1px solid #343a35; padding-block: 28px 48px; }
-.discover-form { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-top: 24px; }
-.discover-form > div { flex: 1 1 220px; min-width: 0; }
-.discover-form select { display: block; width: 100%; min-height: 54px; padding: 12px; font: inherit; color: inherit; background: #202622; border: 1px solid #4b554a; border-radius: 10px; }
-.discover-form button { white-space: normal; max-width: 100%; }
-#discover-results-title { font-size: 18px; overflow-wrap: anywhere; margin-top: 28px; }
 .catalog-section h3:where(:not(.film-card h3)) { font-size: 18px; }
 .catalog-search { margin-top: 24px; }
 .catalog-import { margin-top: 20px; }
@@ -53,7 +47,7 @@ footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1
 .about-logo img { display: block; width: 100%; height: auto; border-radius: 12px; }
 .about-logo figcaption { margin-top: 12px; color: #aeb9a7; font-size: 12px; line-height: 1.7; text-align: center; }
 @media (max-width: 600px) {
-  button:where(:not(#search-form button)) { min-width: 96px; padding-inline: 14px; }
-  button:where(:not(#search-form button)) span { margin-left: 4px; }
+  button:where(:not(#search-form button, #discover-submit)) { min-width: 96px; padding-inline: 14px; }
+  button:where(:not(#search-form button, #discover-submit)) span { margin-left: 4px; }
   footer { flex-direction: column; }
 }

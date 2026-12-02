@@ -147,23 +147,23 @@
       <p id="watched-empty" class="status my-8 text-body text-on-surface-variant empty:hidden">Пока нет фильмов. Добавьте фильм из поиска</p>
       <div id="watched" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
     </section>
-    <section class="about-section" aria-labelledby="about-title">
-      <div class="about-copy">
-        <h2 id="about-title">О проекте</h2>
-        <p>«Кинова» — личный каталог для тех, кто любит кино и хочет держать под рукой список фильмов на вечер, свои оценки и впечатления. Пользуйтесь сайтом с телефона или компьютера; каталог сохраняется в текущем браузере.</p>
-        <ul>
+    <section class="about-section flex flex-wrap items-center gap-8 border-0 border-t border-solid border-outline pt-8 pb-12" aria-labelledby="about-title">
+      <div class="about-copy min-w-0 flex-[1_1_400px] text-body text-on-surface-variant">
+        <h2 id="about-title" class="m-0 text-title font-semibold text-on-surface">О проекте</h2>
+        <p class="my-4">«Кинова» — личный каталог для тех, кто любит кино и хочет держать под рукой список фильмов на вечер, свои оценки и впечатления. Пользуйтесь сайтом с телефона или компьютера; каталог сохраняется в текущем браузере.</p>
+        <ul class="my-4 list-disc pl-6">
           <li>Ищите фильмы по названию и смотрите подборки.</li>
-          <li>Собирайте списки «Хочу посмотреть» и «Просмотрено».</li>
-          <li>Ставьте личные оценки и оставляйте отзывы.</li>
+          <li class="mt-2">Собирайте списки «Хочу посмотреть» и «Просмотрено».</li>
+          <li class="mt-2">Ставьте личные оценки и оставляйте отзывы.</li>
         </ul>
-        <a class="about-link" href="https://github.com/maliksuleimenov11-dotcom/kinova" target="_blank" rel="noopener noreferrer">Репозиторий проекта на GitHub ↗</a>
+        <a class="about-link inline-flex min-h-12 min-w-12 items-center py-2 text-primary-container underline underline-offset-4 wrap-anywhere hover:text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" href="https://github.com/maliksuleimenov11-dotcom/kinova" target="_blank" rel="noopener noreferrer">Репозиторий проекта на GitHub ↗</a>
       </div>
-      <figure class="about-logo">
-        <img src="images/logo.jpg" alt="Логотип «Кинова»: звезда, киноплёнка и название сайта" width="536" height="465" loading="lazy">
-        <figcaption>Кинова — личный каталог фильмов</figcaption>
+      <figure class="about-logo m-0 w-[240px] max-w-full">
+        <img class="block h-auto w-full rounded-md3-md" src="images/logo.jpg" alt="Логотип «Кинова»: звезда, киноплёнка и название сайта" width="536" height="465" loading="lazy">
+        <figcaption class="mt-4 text-center text-label text-on-surface-variant">Кинова — личный каталог фильмов</figcaption>
       </figure>
     </section>
   </main>
-  <footer class="box-border mx-auto w-[min(1040px,calc(100%_-_48px))] max-[600px]:w-[calc(100%_-_32px)]">Кинова <span>Место для ваших будущих кинооткрытий</span></footer>
+  <footer class="box-border mx-auto flex w-[min(1040px,calc(100%_-_48px))] justify-between gap-4 border-0 border-t border-solid border-outline py-6 text-label text-on-surface-variant max-[600px]:w-[calc(100%_-_32px)] max-[600px]:flex-col">Кинова <span>Место для ваших будущих кинооткрытий</span></footer>
 </body>
 </html>

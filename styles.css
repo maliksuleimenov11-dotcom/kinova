@@ -1,17 +1,1 @@
 * { box-sizing: border-box; }
-:focus-visible:where(.about-link, .brand) { outline: 3px solid #e2f4c7; outline-offset: 4px; }
-h2:where(#about-title) { margin: 0; font-size: 19px; font-weight: 550; }
-footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #343a35; padding-block: 24px; color: #9ba59b; font-size: 12px; }
-.about-section { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; border-top: 1px solid #343a35; padding-block: 32px 48px; }
-.about-copy { flex: 1 1 400px; min-width: 0; color: #b5bcb5; line-height: 1.7; }
-.about-copy h2 { color: #f3f0e9; }
-.about-copy ul { padding-left: 22px; }
-.about-copy li + li { margin-top: 8px; }
-.about-link { display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px; color: #c4e69b; text-underline-offset: 4px; overflow-wrap: anywhere; }
-.about-link:hover { color: #d6f1b6; }
-.about-logo { width: 240px; max-width: 100%; margin: 0; }
-.about-logo img { display: block; width: 100%; height: auto; border-radius: 12px; }
-.about-logo figcaption { margin-top: 12px; color: #aeb9a7; font-size: 12px; line-height: 1.7; text-align: center; }
-@media (max-width: 600px) {
-  footer { flex-direction: column; }
-}

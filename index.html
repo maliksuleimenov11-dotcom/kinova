@@ -100,51 +100,51 @@
       <p id="discover-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Выберите подборку и нажмите „Показать подборку“</p>
       <div id="discover-results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
-    <section class="catalog-section" aria-labelledby="catalog-title">
-      <h2 id="catalog-title" tabindex="-1">Мой каталог</h2>
-      <p class="demo-note">Каталог сохраняется в этом браузере. Очистка данных сайта удалит фильмы</p>
-      <p id="storage-status" class="error" role="alert"></p>
-      <button id="catalog-export" type="button" aria-describedby="catalog-export-hint">Скачать каталог</button>
-      <p id="catalog-export-hint" class="demo-note">Файл содержит ваши фильмы, оценки и отзывы. Храните его у себя.</p>
-      <p id="catalog-export-status" class="status" role="status" aria-live="polite"></p>
-      <div class="catalog-import">
-        <button id="catalog-import-choose" type="button" aria-describedby="catalog-import-hint">Выбрать файл каталога</button>
-        <label for="catalog-import-file">Файл каталога</label>
+    <section class="catalog-section border-0 border-t border-solid border-outline pt-8 pb-16" aria-labelledby="catalog-title">
+      <h2 id="catalog-title" class="m-0 text-title font-semibold text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" tabindex="-1">Мой каталог</h2>
+      <p class="demo-note my-4 text-label text-on-surface-variant">Каталог сохраняется в этом браузере. Очистка данных сайта удалит фильмы</p>
+      <p id="storage-status" class="error mt-2 mb-0 text-label text-error empty:hidden" role="alert"></p>
+      <button id="catalog-export" type="button" aria-describedby="catalog-export-hint" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4">Скачать каталог</button>
+      <p id="catalog-export-hint" class="demo-note my-4 text-label text-on-surface-variant">Файл содержит ваши фильмы, оценки и отзывы. Храните его у себя.</p>
+      <p id="catalog-export-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
+      <div class="catalog-import mt-6">
+        <button id="catalog-import-choose" type="button" aria-describedby="catalog-import-hint" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4">Выбрать файл каталога</button>
+        <label for="catalog-import-file" class="mt-2 mb-2 block text-label text-on-surface">Файл каталога</label>
         <input id="catalog-import-file" type="file" accept=".json,application/json" hidden>
-        <p id="catalog-import-hint" class="demo-note">JSON до 5 МиБ. Сначала покажем результат проверки; каталог не изменится.</p>
-        <p id="catalog-import-status" class="status" role="status" aria-live="polite"></p>
-        <section id="catalog-import-preview" class="import-preview" aria-labelledby="catalog-import-title" hidden>
-          <h3 id="catalog-import-title" tabindex="-1">Предварительная проверка файла</h3>
-          <p id="catalog-import-name"></p>
-          <p id="catalog-import-summary"></p>
-          <p>Ваши существующие фильмы останутся без изменений.</p>
-          <p class="demo-note">Добавление выполнится только после подтверждения. Существующие записи не заменяются.</p>
-          <button id="catalog-import-confirm" type="button" disabled>Добавить из файла</button>
-          <button id="catalog-import-cancel" type="button">Отмена импорта</button>
+        <p id="catalog-import-hint" class="demo-note my-4 text-label text-on-surface-variant">JSON до 5 МиБ. Сначала покажем результат проверки; каталог не изменится.</p>
+        <p id="catalog-import-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
+        <section id="catalog-import-preview" class="import-preview mt-4 rounded-md3-md border border-solid border-outline bg-surface-container p-4 text-body text-on-surface wrap-anywhere" aria-labelledby="catalog-import-title" hidden>
+          <h3 id="catalog-import-title" class="mt-0 mb-4 text-title font-semibold text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" tabindex="-1">Предварительная проверка файла</h3>
+          <p id="catalog-import-name" class="my-4 text-body text-on-surface"></p>
+          <p id="catalog-import-summary" class="my-4 text-body text-on-surface"></p>
+          <p class="my-4 text-body text-on-surface">Ваши существующие фильмы останутся без изменений.</p>
+          <p class="demo-note my-4 text-label text-on-surface-variant">Добавление выполнится только после подтверждения. Существующие записи не заменяются.</p>
+          <button id="catalog-import-confirm" type="button" disabled class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 mt-2 mr-2">Добавить из файла</button>
+          <button id="catalog-import-cancel" type="button" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 mt-2 mr-2">Отмена импорта</button>
         </section>
       </div>
-      <form id="catalog-search-form" class="catalog-search" novalidate>
-        <label for="catalog-query">Название в моём каталоге</label>
-        <div class="catalog-search-row">
-          <input id="catalog-query" name="catalog-query" type="search" maxlength="200" placeholder="Часть названия фильма" aria-describedby="catalog-search-hint catalog-search-error">
-          <button type="submit">Найти в каталоге</button>
-          <button id="catalog-search-reset" type="button">Показать все</button>
+      <form id="catalog-search-form" class="catalog-search mt-6" novalidate>
+        <label for="catalog-query" class="mb-2 block text-label text-on-surface">Название в моём каталоге</label>
+        <div class="catalog-search-row flex flex-wrap gap-2">
+          <input id="catalog-query" name="catalog-query" type="search" maxlength="200" placeholder="Часть названия фильма" aria-describedby="catalog-search-hint catalog-search-error" class="box-border min-h-14 min-w-0 w-full flex-[1_1_240px] rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface placeholder:text-on-surface-variant focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+          <button type="submit" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Найти в каталоге</button>
+          <button id="catalog-search-reset" type="button" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Показать все</button>
         </div>
-        <p id="catalog-search-hint" class="demo-note">Только сохранённые фильмы. Лимит API не расходуется.</p>
-        <p id="catalog-search-error" class="error" role="alert"></p>
+        <p id="catalog-search-hint" class="demo-note my-4 text-label text-on-surface-variant">Только сохранённые фильмы. Лимит API не расходуется.</p>
+        <p id="catalog-search-error" class="error mt-2 mb-0 text-label text-error empty:hidden" role="alert"></p>
       </form>
-      <p id="catalog-search-status" class="status" role="status" aria-live="polite"></p>
-      <p id="catalog-status" role="status" aria-live="polite"></p>
-      <p id="catalog-delete-status" class="status" role="status" aria-live="polite"></p>
+      <p id="catalog-search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
+      <p class="my-8 text-body text-primary-container empty:hidden" id="catalog-status" role="status" aria-live="polite"></p>
+      <p id="catalog-delete-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
       <div id="catalog-undo-panel" hidden>
-        <button id="catalog-undo" type="button">Отменить удаление</button>
-        <p class="demo-note">Отмена доступна до следующего сохранённого изменения каталога или перезагрузки страницы.</p>
+        <button id="catalog-undo" type="button" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4">Отменить удаление</button>
+        <p class="demo-note my-4 text-label text-on-surface-variant">Отмена доступна до следующего сохранённого изменения каталога или перезагрузки страницы.</p>
       </div>
-      <h3>Хочу посмотреть <span id="watchlist-count">0</span></h3>
-      <p id="watchlist-empty" class="status">Пока нет фильмов. Добавьте фильм из поиска</p>
+      <h3 class="my-4 text-title font-semibold text-on-surface">Хочу посмотреть <span id="watchlist-count" class="ml-2 text-label text-on-surface-variant">0</span></h3>
+      <p id="watchlist-empty" class="status my-8 text-body text-on-surface-variant empty:hidden">Пока нет фильмов. Добавьте фильм из поиска</p>
       <div id="watchlist" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
-      <h3>Просмотрено <span id="watched-count">0</span></h3>
-      <p id="watched-empty" class="status">Пока нет фильмов. Добавьте фильм из поиска</p>
+      <h3 class="my-4 text-title font-semibold text-on-surface">Просмотрено <span id="watched-count" class="ml-2 text-label text-on-surface-variant">0</span></h3>
+      <p id="watched-empty" class="status my-8 text-body text-on-surface-variant empty:hidden">Пока нет фильмов. Добавьте фильм из поиска</p>
       <div id="watched" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
     </section>
     <section class="about-section" aria-labelledby="about-title">

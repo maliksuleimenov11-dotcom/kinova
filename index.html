@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="scheme-dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,14 +10,55 @@
     @import "tailwindcss/theme.css" layer(theme);
     @import "tailwindcss/utilities.css" layer(utilities);
 
-    @theme { }
+    @theme {
+      --color-primary: #070808;
+      --color-on-primary: #F2F6F5;
+      --color-primary-container: #D0DEDA;
+      --color-on-primary-container: #111C19;
+      --color-surface: #101413;
+      --color-surface-container: #1C2220;
+      --color-surface-container-high: #29312E;
+      --color-on-surface: #E3EBE7;
+      --color-on-surface-variant: #BAC8C1;
+      --color-outline: #84958B;
+      --color-error: #FFB4AB;
+      --color-error-container: #442923;
+      --color-focus: #D0DEDA;
+
+      --font-system: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --text-display: 48px;
+      --text-display--line-height: 56px;
+      --text-display-mobile: 40px;
+      --text-display-mobile--line-height: 48px;
+      --text-headline: 32px;
+      --text-headline--line-height: 40px;
+      --text-title: 20px;
+      --text-title--line-height: 28px;
+      --text-body: 16px;
+      --text-body--line-height: 24px;
+      --text-label: 14px;
+      --text-label--line-height: 20px;
+
+      --radius-md3-xs: 4px;
+      --radius-md3-sm: 8px;
+      --radius-md3-md: 12px;
+      --radius-md3-lg: 16px;
+      --radius-md3-xl: 28px;
+      --shadow-level-0: none;
+      --shadow-level-1: 0 1px 2px #0708084D, 0 1px 3px 1px #07080826;
+      --shadow-level-2: 0 1px 2px #0708084D, 0 2px 6px 2px #07080826;
+      --shadow-level-3: 0 1px 3px #0708084D, 0 4px 8px 3px #07080826;
+    }
   </style>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
-<body>
-  <header class="header"><a class="brand" href="index.html">кинóва<span>Личный каталог фильмов</span></a><span class="badge">Учебный проект</span></header>
-  <main>
+<body class="m-0 bg-surface font-system text-on-surface">
+  <header class="header box-border mx-auto flex w-[min(1040px,calc(100%_-_48px))] items-center justify-between gap-4 border-0 border-b border-solid border-outline py-8 max-[600px]:w-[calc(100%_-_32px)] max-[600px]:py-6">
+    <a class="brand box-border min-h-12 min-w-12 text-headline font-bold tracking-tight text-on-surface no-underline focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-focus! focus-visible:outline-offset-4!" href="index.html">кинóва<span class="block text-label font-normal tracking-normal text-on-surface-variant">Личный каталог фильмов</span></a>
+    <span class="badge box-border rounded-md3-xl border border-solid border-outline px-4 py-2 text-label text-on-surface-variant max-[600px]:max-w-[120px]">Учебный проект</span>
+  </header>
+  <main class="box-border mx-auto w-[min(1040px,calc(100%_-_48px))] max-[600px]:w-[calc(100%_-_32px)]">
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">Хороший вечер начинается с фильма</p>
       <h1 id="page-title">Что посмотрим?</h1>
@@ -120,6 +161,6 @@
       </figure>
     </section>
   </main>
-  <footer>Кинова <span>Место для ваших будущих кинооткрытий</span></footer>
+  <footer class="box-border mx-auto w-[min(1040px,calc(100%_-_48px))] max-[600px]:w-[calc(100%_-_32px)]">Кинова <span>Место для ваших будущих кинооткрытий</span></footer>
 </body>
 </html>

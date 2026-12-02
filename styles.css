@@ -1,11 +1,4 @@
-:root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f3f0e9; background: #141716; }
 * { box-sizing: border-box; }
-body { margin: 0; }
-.header, main, footer { width: min(1040px, calc(100% - 48px)); margin-inline: auto; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 28px; border-bottom: 1px solid #343a35; }
-.brand { color: inherit; font-size: 30px; font-weight: 750; letter-spacing: -1.5px; text-decoration: none; min-height: 44px; }
-.brand span { display: block; color: #abb4ac; font-size: 12px; font-weight: 400; letter-spacing: 0; }
-.badge { border: 1px solid #465047; border-radius: 24px; padding: 8px 12px; color: #c1c9bd; font-size: 12px; }
 .intro { max-width: 740px; padding-block: 64px 42px; }
 .eyebrow { text-transform: uppercase; letter-spacing: 2px; color: #bbd798; font-size: 11px; font-weight: 650; }
 h1 { font-size: clamp(38px, 6vw, 64px); letter-spacing: -2px; line-height: 1.1; margin: 18px 0; }
@@ -76,9 +69,6 @@ footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1
 .about-logo img { display: block; width: 100%; height: auto; border-radius: 12px; }
 .about-logo figcaption { margin-top: 12px; color: #aeb9a7; font-size: 12px; line-height: 1.7; text-align: center; }
 @media (max-width: 600px) {
-  .header, main, footer { width: calc(100% - 32px); }
-  .header { padding-block: 20px; }
-  .badge { font-size: 10px; padding: 7px 9px; }
   .intro { padding-block: 40px 28px; }
   .eyebrow { font-size: 9px; letter-spacing: 1.4px; }
   .description { font-size: 14px; }

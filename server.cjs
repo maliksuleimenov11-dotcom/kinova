@@ -10,7 +10,7 @@ const discover = require("./api/search-discover.js");
 const publicFiles = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
-  "/styles.css": ["styles.css", "text/css; charset=utf-8"],
+  "/images/logo.jpg": ["images/logo.jpg", "image/jpeg"],
   "/script.js": ["script.js", "text/javascript; charset=utf-8"],
 };
 

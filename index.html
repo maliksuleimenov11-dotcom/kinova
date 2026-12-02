@@ -50,10 +50,9 @@
       --shadow-level-3: 0 1px 3px #0708084D, 0 4px 8px 3px #07080826;
     }
   </style>
-  <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
-<body class="m-0 bg-surface font-system text-on-surface">
+<body class="box-border m-0 bg-surface font-system text-on-surface [&_*]:box-border">
   <header class="header box-border mx-auto flex w-[min(1040px,calc(100%_-_48px))] items-center justify-between gap-4 border-0 border-b border-solid border-outline py-8 max-[600px]:w-[calc(100%_-_32px)] max-[600px]:py-6">
     <a class="brand box-border min-h-12 min-w-12 text-headline font-bold tracking-tight text-on-surface no-underline focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-focus! focus-visible:outline-offset-4!" href="index.html">кинóва<span class="block text-label font-normal tracking-normal text-on-surface-variant">Личный каталог фильмов</span></a>
     <span class="badge box-border rounded-md3-xl border border-solid border-outline px-4 py-2 text-label text-on-surface-variant max-[600px]:max-w-[120px]">Учебный проект</span>
@@ -112,7 +111,7 @@
         <label for="catalog-import-file" class="mt-2 mb-2 block text-label text-on-surface">Файл каталога</label>
         <input id="catalog-import-file" type="file" accept=".json,application/json" hidden>
         <p id="catalog-import-hint" class="demo-note my-4 text-label text-on-surface-variant">JSON до 5 МиБ. Сначала покажем результат проверки; каталог не изменится.</p>
-        <p id="catalog-import-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
+        <p id="catalog-import-status" class="status my-8 text-body text-on-surface-variant empty:hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" role="status" aria-live="polite"></p>
         <section id="catalog-import-preview" class="import-preview mt-4 rounded-md3-md border border-solid border-outline bg-surface-container p-4 text-body text-on-surface wrap-anywhere" aria-labelledby="catalog-import-title" hidden>
           <h3 id="catalog-import-title" class="mt-0 mb-4 text-title font-semibold text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" tabindex="-1">Предварительная проверка файла</h3>
           <p id="catalog-import-name" class="my-4 text-body text-on-surface"></p>

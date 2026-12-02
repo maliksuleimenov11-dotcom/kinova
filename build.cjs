@@ -3,7 +3,7 @@
 const { copyFile, lstat, mkdir, readdir } = require("node:fs/promises");
 const path = require("node:path");
 
-const publicFiles = ["index.html", "styles.css", "script.js", "images/logo.jpg"];
+const publicFiles = ["index.html", "script.js", "images/logo.jpg"];
 
 async function build(root = __dirname) {
   const output = path.join(root, "dist");
@@ -39,7 +39,7 @@ async function build(root = __dirname) {
 
 if (require.main === module) {
   build().then((files) => console.log(`Сборка готова: dist (${files.join(", ")}).`)).catch(() => {
-    console.error("Сборка остановлена. Проверьте исходные файлы и папку dist: допустимы только index.html, styles.css, script.js и images/logo.jpg, без символических ссылок. Файлы автоматически не удаляются.");
+    console.error("Сборка остановлена. Проверьте исходные файлы и папку dist: допустимы только index.html, script.js и images/logo.jpg, без символических ссылок. Файлы автоматически не удаляются.");
     process.exitCode = 1;
   });
 }

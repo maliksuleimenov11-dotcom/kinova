@@ -1179,6 +1179,7 @@ async function run() {
   client.fetch = originalFetch;
   client.Date = RealDate;
   await require("./discover.cjs")();
+  await require("./build.cjs")();
 
   let timer;
   let timeoutMs;

@@ -22,6 +22,8 @@ function element() {
 async function run() {
   const nodes = Object.fromEntries(["search-form", "query", "input-error", "search-status", "results", "result-count", "watchlist", "watchlist-count", "watchlist-empty", "watched", "watched-count", "watched-empty", "catalog-status", "storage-status", "catalog-search-form", "catalog-query", "catalog-search-error", "catalog-search-status", "catalog-search-reset", "catalog-export", "catalog-export-status", "catalog-import-choose", "catalog-import-file", "catalog-import-hint", "catalog-import-status", "catalog-import-preview", "catalog-import-title", "catalog-import-name", "catalog-import-summary", "catalog-import-cancel"].map((id) => [id, element()]));
   const stored = new Map([["unrelated", "keep"]]);
+  nodes["catalog-sort"] = element();
+  nodes["catalog-sort"].value = "original";
   for (const id of ["catalog-year-from", "catalog-year-to", "catalog-year-error", "catalog-min-rating", "catalog-rating-error"]) nodes[id] = element();
   nodes["catalog-import-confirm"] = element();
   nodes["catalog-title"] = element();
@@ -716,6 +718,81 @@ async function run() {
   assert.equal(minimumReload.nodes["watchlist-count"].textContent, "3");
   emptyYearPage.nodes["catalog-min-rating"].value = "10";
   emptyYearPage.nodes["catalog-min-rating"].listeners.change();
+  assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
+
+  // Сортировка меняет только порядок существующих карточек, не записи каталога.
+  const sortRaw = JSON.stringify({ version: 2, films: ["planned", "watched"].flatMap((status, index) => [
+    { nameRu: "Бета", year: 2010, personalRating: 8 },
+    { nameRu: "альфа", year: 2000, personalRating: 1 },
+    { nameRu: "Альфа", year: 2010, personalRating: 8 },
+    { nameRu: null, nameOriginal: "Гамма", year: null, personalRating: null },
+    { nameRu: null, nameOriginal: null, year: 2020, personalRating: 10 },
+  ].map((film, offset) => ({ ...validFilm, ...film, id: 500 + index * 10 + offset, status }))) });
+  const sortPage = storagePage(sortRaw);
+  const sn = sortPage.nodes;
+  const sortBy = (value) => { sn["catalog-sort"].value = value; sn["catalog-sort"].listeners.change(); };
+  const sortIds = (list, visible = false) => sn[list].children.filter((card) => !visible || !card.hidden).map((card) => card.dataset.filmId);
+  const originalObjects = vm.runInContext('Array.from(catalog.values())', sortPage.context);
+  const originalData = JSON.stringify(originalObjects);
+  const expectedSorts = {
+    "title-asc": [502, 501, 504, 500, 503], "title-desc": [503, 500, 504, 502, 501],
+    "year-asc": [501, 502, 500, 504, 503], "year-desc": [504, 502, 500, 501, 503],
+    "rating-asc": [501, 502, 500, 504, 503], "rating-desc": [504, 502, 500, 501, 503],
+    original: [504, 503, 502, 501, 500],
+  };
+  const exportSort = async () => {
+    let exported;
+    sortPage.context.Blob = Blob;
+    sortPage.context.URL = class extends URL {
+      static createObjectURL(blob) { exported = blob; return "blob:sort-test"; }
+      static revokeObjectURL() {}
+    };
+    sortPage.context.setTimeout = (callback) => callback();
+    sortPage.context.document.body = { append() {} };
+    sortPage.context.document.createElement = () => ({ click() {}, remove() {} });
+    sn["catalog-export"].listeners.click();
+    return exported.text();
+  };
+  const beforeSortExport = await exportSort();
+  sortPage.context.document.createElement = element;
+  sn.watchlist.children.find((card) => card.dataset.filmId === 501).children[5].listeners.click();
+  const sortDraft = sn.watchlist.children.find((card) => card.dataset.filmId === 501).children[6];
+  sortDraft.children[5].value = "Черновик при сортировке";
+  for (const [mode, expectedIds] of Object.entries(expectedSorts)) {
+    sortBy(mode);
+    assert.deepEqual(sortIds("watchlist"), expectedIds);
+    assert.deepEqual(sortIds("watched"), expectedIds.map((id) => id + 10));
+    assert.equal(sn["watchlist-count"].textContent, "5");
+    assert.equal(sn.watchlist.children.find((card) => card.dataset.filmId === 501).children[6], sortDraft);
+    assert.equal(JSON.stringify(vm.runInContext('Array.from(catalog.values())', sortPage.context)), originalData);
+    const currentObjects = vm.runInContext('Array.from(catalog.values())', sortPage.context);
+    currentObjects.forEach((film, index) => assert.equal(film, originalObjects[index]));
+    assert.equal(await exportSort(), beforeSortExport);
+  }
+  assert.equal(sortDraft.children[5].value, "Черновик при сортировке");
+  sn["catalog-query"].value = "альфа"; // Сортировка не отправляет новый запрос.
+  sortBy("year-desc");
+  assert.equal(sortIds("watchlist", true).length, 5);
+  sn["catalog-search-form"].listeners.submit({ preventDefault() {} });
+  sn["catalog-year-from"].value = "2000";
+  sn["catalog-year-to"].value = "2010";
+  sn["catalog-min-rating"].value = "8";
+  sn["catalog-min-rating"].listeners.change();
+  assert.deepEqual(sortIds("watchlist", true), [502]);
+  assert.deepEqual(sortIds("watched", true), [512]);
+  assert.equal(await exportSort(), beforeSortExport); // Экспорт полон даже при фильтрации.
+  sn["catalog-search-reset"].listeners.click();
+  assert.deepEqual(sortIds("watchlist", true), [502, 500]);
+  assert.equal(sn["catalog-sort"].value, "year-desc");
+  sortBy("unknown");
+  assert.equal(sn["catalog-sort"].value, "year-desc");
+  assert.equal(sortPage.writes(), 0);
+  assert.equal(sortPage.values.get("kinova.catalog"), sortRaw);
+  assert.equal(sortPage.networkCalls(), 0);
+  const sortReload = storagePage(sortPage.values.get("kinova.catalog"));
+  assert.deepEqual(sortReload.nodes.watchlist.children.map((card) => card.dataset.filmId), expectedSorts.original);
+  emptyYearPage.nodes["catalog-sort"].value = "title-asc";
+  emptyYearPage.nodes["catalog-sort"].listeners.change();
   assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
 
   // Выгрузка всех сохранённых данных, без черновика и без сети.

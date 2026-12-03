@@ -46,6 +46,15 @@ let catalogYears = { from: null, to: null };
 const catalogMinRating = document.querySelector("#catalog-min-rating");
 const catalogRatingError = document.querySelector("#catalog-rating-error");
 let catalogMinimumRating = null;
+const catalogSortInput = document.querySelector("#catalog-sort");
+const catalogSortLabels = {
+  original: "Исходный порядок",
+  "title-asc": "Название: А–Я", "title-desc": "Название: Я–А",
+  "year-asc": "Год: сначала старые", "year-desc": "Год: сначала новые",
+  "rating-asc": "Личная оценка: сначала низкие", "rating-desc": "Личная оценка: сначала высокие",
+};
+let catalogSort = "original";
+const catalogTitleOrder = new Intl.Collator("ru", { sensitivity: "accent" });
 
 // Подборки загружаются по кнопке через свою серверную функцию.
 const discoverForm = document.querySelector("#discover-form");
@@ -350,11 +359,36 @@ importFile.addEventListener("change", async () => {
   if (pendingImport) document.querySelector("#catalog-import-title").focus();
 });
 
+function compareCatalogFilms(left, right) {
+  if (catalogSort === "original") return 0;
+  const direction = catalogSort.endsWith("desc") ? -1 : 1;
+  if (catalogSort.startsWith("title")) {
+    return direction * catalogTitleOrder.compare(left.nameRu || left.nameOriginal || "Без названия", right.nameRu || right.nameOriginal || "Без названия");
+  }
+  const property = catalogSort.startsWith("year") ? "year" : "personalRating";
+  const maximum = property === "year" ? 9999 : 10;
+  const valid = (value) => Number.isInteger(value) && value >= 1 && value <= maximum;
+  const leftValid = valid(left[property]);
+  const rightValid = valid(right[property]);
+  if (leftValid !== rightValid) return leftValid ? -1 : 1;
+  return leftValid ? direction * (left[property] - right[property]) : 0;
+}
+
 function applyCatalogSearch() {
   const query = catalogQuery.toLocaleLowerCase("ru");
   const yearFilter = catalogYears.from !== null || catalogYears.to !== null;
   for (const list of catalogLists) {
-    const cards = document.querySelector(`#${list.id}`).children;
+    const container = document.querySelector(`#${list.id}`);
+    // Каждый раз начинаем с исходного порядка: равные значения не зависят от прошлой сортировки.
+    const originalPositions = new Map(Array.from(catalog.keys()).reverse().map((id, index) => [id, index]));
+    const cards = Array.from(container.children);
+    cards.sort((left, right) => {
+      const leftId = Number(left.dataset.filmId);
+      const rightId = Number(right.dataset.filmId);
+      return compareCatalogFilms(catalog.get(leftId), catalog.get(rightId))
+        || originalPositions.get(leftId) - originalPositions.get(rightId);
+    });
+    if (cards.some((card, index) => card !== container.children[index])) container.replaceChildren(...cards);
     let visible = 0;
     for (const card of cards) {
       const film = catalog.get(Number(card.dataset.filmId));
@@ -378,6 +412,7 @@ function applyCatalogSearch() {
   if (catalogQuery) conditions.push(`Поиск в каталоге: «${catalogQuery}»`);
   if (yearFilter) conditions.push(`Годы: ${catalogYears.from ?? "без нижней границы"} — ${catalogYears.to ?? "без верхней границы"}`);
   if (catalogMinimumRating !== null) conditions.push(`Минимальная личная оценка: ${catalogMinimumRating}`);
+  if (catalogSort !== "original") conditions.push(`Сортировка: ${catalogSortLabels[catalogSort]}`);
   catalogSearchStatus.textContent = conditions.join(". ") || "Показаны все сохранённые фильмы";
 }
 
@@ -408,6 +443,14 @@ function setCatalogFilters() {
 catalogYearFrom.addEventListener("change", setCatalogFilters);
 catalogYearTo.addEventListener("change", setCatalogFilters);
 catalogMinRating.addEventListener("change", setCatalogFilters);
+catalogSortInput.addEventListener("change", () => {
+  if (!Object.hasOwn(catalogSortLabels, catalogSortInput.value)) {
+    catalogSortInput.value = catalogSort;
+    return;
+  }
+  catalogSort = catalogSortInput.value;
+  applyCatalogSearch();
+});
 
 function setCatalogQuery(value) {
   const query = value.trim();

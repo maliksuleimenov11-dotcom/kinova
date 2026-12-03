@@ -129,7 +129,7 @@
           <button type="submit" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Найти в каталоге</button>
           <button id="catalog-search-reset" type="button" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Показать все</button>
         </div>
-        <p id="catalog-search-hint" class="demo-note my-4 text-label text-on-surface-variant">Только сохранённые фильмы. Лимит API не расходуется. «Показать все» очищает только поиск по названию; фильтры по годам и личной оценке сохраняются.</p>
+        <p id="catalog-search-hint" class="demo-note my-4 text-label text-on-surface-variant">Только сохранённые фильмы. Лимит API не расходуется. «Показать все» очищает только поиск по названию; фильтры и сортировка сохраняются. Для полного сброса нажмите также «Сбросить фильтры».</p>
         <p id="catalog-search-error" class="error mt-2 mb-0 text-label text-error empty:hidden" role="alert"></p>
       </form>
       <fieldset class="m-0 mt-6 min-w-0 rounded-md3-md border border-solid border-outline p-4">
@@ -178,6 +178,8 @@
         </select>
         <p id="catalog-sort-hint" class="my-4 text-label text-on-surface-variant">Каждый список сортируется отдельно с учётом поиска и фильтров. При сортировке по году или личной оценке фильмы без этого значения всегда в конце. При равенстве сохраняется исходный порядок. Хранение и экспорт не меняются.</p>
       </div>
+      <button id="catalog-filters-reset" type="button" aria-describedby="catalog-filters-reset-hint" class="box-border mt-4 min-h-14 min-w-12 max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">Сбросить фильтры</button>
+      <p id="catalog-filters-reset-hint" class="my-4 text-label text-on-surface-variant">Сбрасывает годы, минимальную личную оценку и сортировку. Поиск по названию сохраняется.</p>
       <p id="catalog-search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
       <p class="my-8 text-body text-primary-container empty:hidden" id="catalog-status" role="status" aria-live="polite"></p>
       <p id="catalog-delete-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>

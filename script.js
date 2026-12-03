@@ -286,8 +286,6 @@ importConfirm.addEventListener("click", () => {
   importSequence++;
   importFile.value = "";
   importPreview.hidden = true;
-  catalogQueryInput.value = "";
-  setCatalogQuery("");
   catalogStatus.textContent = "";
   importStatus.textContent = `Добавлено фильмов: ${added}. Уже были в каталоге: ${preview.existing}`;
   refreshImportState();
@@ -405,7 +403,7 @@ function applyCatalogSearch() {
     const empty = document.querySelector(`#${list.id}-empty`);
     empty.hidden = visible > 0;
     empty.textContent = cards.length > 0
-      ? "В этом списке нет фильмов по текущим условиям. Измените поиск, очистите границы годов или выберите личную оценку „Любая“"
+      ? "В этом списке нет фильмов по текущим условиям. Измените поиск или сбросьте фильтры"
       : "Пока нет фильмов. Добавьте фильм из поиска";
   }
   const conditions = [];
@@ -474,6 +472,20 @@ document.querySelector("#catalog-search-reset").addEventListener("click", () => 
   catalogQueryInput.value = "";
   setCatalogQuery("");
   catalogQueryInput.focus();
+});
+document.querySelector("#catalog-filters-reset").addEventListener("click", (event) => {
+  catalogYearFrom.value = "";
+  catalogYearTo.value = "";
+  catalogMinRating.value = "";
+  catalogSortInput.value = "original";
+  catalogYears = { from: null, to: null };
+  catalogMinimumRating = null;
+  catalogSort = "original";
+  for (const field of [catalogYearFrom, catalogYearTo, catalogMinRating]) field.removeAttribute("aria-invalid");
+  catalogYearError.textContent = "";
+  catalogRatingError.textContent = "";
+  applyCatalogSearch();
+  event.currentTarget.focus();
 });
 
 function normalizeFilm(film) {

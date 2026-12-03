@@ -24,6 +24,7 @@ async function run() {
   const stored = new Map([["unrelated", "keep"]]);
   nodes["catalog-sort"] = element();
   nodes["catalog-sort"].value = "original";
+  nodes["catalog-filters-reset"] = element();
   for (const id of ["catalog-year-from", "catalog-year-to", "catalog-year-error", "catalog-min-rating", "catalog-rating-error"]) nodes[id] = element();
   nodes["catalog-import-confirm"] = element();
   nodes["catalog-title"] = element();
@@ -681,6 +682,7 @@ async function run() {
   minimum("10");
   assert.deepEqual(minimumIds("watchlist"), []);
   assert.equal(mn["watchlist-empty"].hidden, false);
+  assert.equal(mn["watchlist-empty"].textContent, "В этом списке нет фильмов по текущим условиям. Измените поиск или сбросьте фильтры");
   mn["catalog-search-reset"].listeners.click();
   assert.deepEqual(minimumIds("watchlist"), []); // Оба фильтра сохраняются.
   mn["catalog-year-to"].value = "1990";
@@ -794,6 +796,106 @@ async function run() {
   emptyYearPage.nodes["catalog-sort"].value = "title-asc";
   emptyYearPage.nodes["catalog-sort"].listeners.change();
   assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
+
+  // Сброс сохраняет применённый поиск и неотправленный текст, снимает ошибки.
+  const resetFilters = (page) => page.nodes["catalog-filters-reset"].listeners.click({ currentTarget: page.nodes["catalog-filters-reset"] });
+  sn["catalog-query"].value = "Неотправленный запрос";
+  sn["catalog-year-from"].value = "2020";
+  sn["catalog-year-to"].value = "2000";
+  sn["catalog-min-rating"].value = "11";
+  sn["catalog-min-rating"].listeners.change();
+  assert(sn["catalog-year-error"].textContent);
+  assert(sn["catalog-rating-error"].textContent);
+  const exportBeforeReset = await exportSort();
+  resetFilters(sortPage);
+  assert.equal(sn["catalog-query"].value, "Неотправленный запрос");
+  assert.equal(sn["catalog-filters-reset"].focused, true);
+  for (const id of ["catalog-year-from", "catalog-year-to", "catalog-min-rating"]) {
+    assert.equal(sn[id].value, "");
+    assert.equal(sn[id].attrs["aria-invalid"], undefined);
+  }
+  assert.equal(sn["catalog-sort"].value, "original");
+  assert.equal(sn["catalog-year-error"].textContent, "");
+  assert.equal(sn["catalog-rating-error"].textContent, "");
+  assert.deepEqual(sortIds("watchlist", true), expectedSorts.original);
+  assert.equal(await exportSort(), exportBeforeReset);
+  sn["catalog-query"].value = "Альфа";
+  sn["catalog-search-form"].listeners.submit({ preventDefault() {} });
+  sn["catalog-query"].value = "Бета";
+  sortBy("rating-desc");
+  resetFilters(sortPage);
+  assert.equal(sn["catalog-query"].value, "Бета");
+  assert.deepEqual(sortIds("watchlist", true), [502, 501]);
+  assert.equal(sn["watchlist-count"].textContent, "Найдено: 2 из 5");
+  sn["catalog-search-reset"].listeners.click();
+  assert.deepEqual(sortIds("watchlist", true), expectedSorts.original);
+  assert.equal(sortPage.writes(), 0);
+  assert.equal(sortPage.networkCalls(), 0);
+  resetFilters(emptyYearPage);
+  assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
+
+  // Все операции каталога пересчитывают совместные условия без сброса поиска.
+  const operations = storagePage(JSON.stringify({ version: 2, films: [
+    { ...validFilm, id: 601, nameRu: "Тест Б", personalRating: 8 },
+    { ...validFilm, id: 602, nameRu: "Тест А", personalRating: 9, status: "watched" },
+  ] }));
+  const on = operations.nodes;
+  const operationIds = (list) => on[list].children.filter((card) => !card.hidden).map((card) => card.dataset.filmId);
+  on["catalog-query"].value = "Тест";
+  on["catalog-search-form"].listeners.submit({ preventDefault() {} });
+  on["catalog-year-from"].value = "2000";
+  on["catalog-year-to"].value = "2010";
+  on["catalog-min-rating"].value = "8";
+  on["catalog-min-rating"].listeners.change();
+  on["catalog-sort"].value = "title-asc";
+  on["catalog-sort"].listeners.change();
+  vm.runInContext('addToCatalog({ id: 603, nameRu: "Тест В", year: 2005 }, "planned")', operations.context);
+  assert.deepEqual(operationIds("watchlist"), [601]); // Новая запись ещё без личной оценки.
+  assert.equal(on["watchlist-count"].textContent, "Найдено: 1 из 2");
+  on.watchlist.children.find((card) => card.dataset.filmId === 601).children[3].listeners.click();
+  assert.deepEqual(operationIds("watched"), [602, 601]);
+  on.watched.children.find((card) => card.dataset.filmId === 601).children[5].listeners.click();
+  let operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 601).children[6];
+  operationsEditor.children[2].value = "7";
+  operationsEditor.listeners.submit({ preventDefault() {} });
+  assert.deepEqual(operationIds("watched"), [602]);
+  on.watched.children.find((card) => card.dataset.filmId === 602).children[5].listeners.click();
+  operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 602).children[6];
+  operationsEditor.children[5].value = "Черновик до удаления и импорта";
+  vm.runInContext('deleteFilm(601)', operations.context);
+  assert.equal(on["catalog-undo-panel"].hidden, false);
+  resetFilters(operations);
+  assert.equal(on["catalog-undo-panel"].hidden, false);
+  on["catalog-min-rating"].value = "8";
+  on["catalog-year-from"].value = "2000";
+  on["catalog-year-to"].value = "2010";
+  on["catalog-min-rating"].listeners.change();
+  on["catalog-sort"].value = "title-asc";
+  on["catalog-sort"].listeners.change();
+  on["catalog-undo"].listeners.click();
+  assert.deepEqual(operationIds("watched"), [602]); // Восстановлен с оценкой 7, потому скрыт.
+  assert.equal(on.watched.children.find((card) => card.dataset.filmId === 602).children[6], operationsEditor);
+  assert.equal(operationsEditor.children[5].value, "Черновик до удаления и импорта");
+  assert.equal(on["catalog-import-choose"].disabled, true);
+  operationsEditor.listeners.submit({ preventDefault() {} }); // Существующая защита: импорт только после закрытия редактора.
+  const operationImport = JSON.stringify({ version: 2, films: [
+    { ...validFilm, id: 604, nameRu: "Тест Г", personalRating: 10 },
+    { ...validFilm, id: 605, nameRu: "Другой", personalRating: 10 },
+  ] });
+  on["catalog-query"].value = "Неотправленный текст";
+  on["catalog-import-file"].files = [{ name: "step4.json", size: 500, text: async () => operationImport }];
+  await on["catalog-import-file"].listeners.change();
+  on["catalog-import-confirm"].listeners.click();
+  assert.deepEqual(operationIds("watchlist"), [604]);
+  assert.deepEqual(operationIds("watched"), [602]);
+  assert.equal(on["catalog-query"].value, "Неотправленный текст");
+  assert.equal(on["catalog-sort"].value, "title-asc");
+  assert.equal(on["watchlist-count"].textContent, "Найдено: 1 из 3");
+  assert.equal(JSON.parse(operations.values.get("kinova.catalog")).films.find((film) => film.id === 602).review, "Черновик до удаления и импорта");
+  assert.equal(operations.networkCalls(), 0);
+  const operationsReload = storagePage(operations.values.get("kinova.catalog"));
+  assert.equal(operationsReload.nodes["watchlist-count"].textContent, "3");
+  assert.equal(operationsReload.nodes["watched-count"].textContent, "2");
 
   // Выгрузка всех сохранённых данных, без черновика и без сети.
   const exportRaw = JSON.stringify({ version: 2, films: [
@@ -979,8 +1081,8 @@ async function run() {
   assert.equal(merged.films[1].personalRating, 9);
   assert.equal(merged.films[1].review, "Новый");
   assert.equal(merged.films[1].status, "watched");
-  assert.equal(confirmPage.nodes["catalog-query"].value, "");
-  assert.equal(confirmPage.nodes.watchlist.children[0].hidden, false);
+  assert.equal(confirmPage.nodes["catalog-query"].value, "скрыть всё");
+  assert.equal(confirmPage.nodes.watchlist.children[0].hidden, true);
   assert.equal(confirmPage.nodes["catalog-import-preview"].hidden, true);
   assert.equal(confirmPage.nodes["catalog-title"].focused, true);
   assert.equal(confirmPage.nodes["catalog-import-status"].textContent, "Добавлено фильмов: 1. Уже были в каталоге: 1");

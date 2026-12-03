@@ -639,6 +639,62 @@ async function run() {
   emptyYearPage.nodes["catalog-year-to"].listeners.change();
   assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
 
+  // Находка 1: модель запрещает фокус на скрытой карточке и её потомках.
+  for (const [list, status] of [["watchlist", "planned"], ["watched", "watched"]]) {
+    for (const extra of [false, true]) {
+      const films = [{ ...validFilm, id: 801, status, personalRating: 8, review: "Сохранённый отзыв" }];
+      if (extra) films.push({ ...validFilm, id: 802, status, personalRating: 9 });
+      const page = storagePage(JSON.stringify({ version: 2, films }));
+      const pn = page.nodes;
+      const doc = page.context.document;
+      let active;
+      function hiddenInTree(node, target, hidden = false) {
+        hidden ||= !!node.hidden;
+        if (node === target) return hidden;
+        for (const child of node.children) {
+          const result = hiddenInTree(child, target, hidden);
+          if (result !== undefined) return result;
+        }
+      }
+      function guardedElement() {
+        const node = element();
+        node.focus = () => {
+          for (const root of Object.values(pn)) assert.notEqual(hiddenInTree(root, node), true, "Попытка фокуса в скрытом элементе");
+          active = node;
+        };
+        return node;
+      }
+      doc.createElement = guardedElement;
+      pn["catalog-query"].focus = () => { active = pn["catalog-query"]; };
+      pn["catalog-min-rating"].value = "8";
+      pn["catalog-min-rating"].listeners.change();
+      const currentCard = () => pn[list].children.find((card) => card.dataset.filmId === 801);
+      const open = () => { currentCard().children[5].listeners.click(); return currentCard().children[6]; };
+      let form = open();
+      form.children[2].value = "9";
+      form.listeners.submit({ preventDefault() {} });
+      assert.equal(active, currentCard().children[5]);
+      form = open();
+      form.children[2].value = "7";
+      form.children[9].listeners.click();
+      assert.equal(active, currentCard().children[5]);
+      assert.equal(currentCard().hidden, false);
+      form = open();
+      form.children[2].value = "7";
+      form.listeners.submit({ preventDefault() {} });
+      assert.equal(currentCard().hidden, true);
+      assert.equal(active, pn["catalog-query"]);
+      assert.equal(pn[list].children.filter((card) => !card.hidden).length, extra ? 1 : 0);
+      assert.equal(pn[list + "-count"].textContent, extra ? "Найдено: 1 из 2" : "Найдено: 0 из 1");
+      const reloaded = storagePage(page.values.get("kinova.catalog"));
+      const saved = JSON.parse(page.values.get("kinova.catalog")).films.find((film) => film.id === 801);
+      assert.equal(saved.personalRating, 7);
+      assert.equal(saved.review, "Сохранённый отзыв");
+      assert.equal(reloaded.nodes[list].children.find((card) => card.dataset.filmId === 801).children[4].textContent, "Моя оценка: 7 из 10");
+      assert.equal(page.networkCalls(), 0);
+    }
+  }
+
   // Минимальная личная оценка: пороги, совместные условия, сохранение оценки.
   const minimumRaw = JSON.stringify({ version: 2, films: ["planned", "watched"].flatMap((status, index) =>
     [1, 8, 10, null].map((personalRating, offset) => ({ ...validFilm, id: 400 + index * 10 + offset,

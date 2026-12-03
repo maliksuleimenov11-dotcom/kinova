@@ -710,7 +710,9 @@ function closeRatingEditor(id) {
   const list = catalogLists.find((item) => item.status === catalog.get(id)?.status);
   if (!list) return;
   const cards = document.querySelector(`#${list.id}`).children;
-  Array.from(cards).find((card) => String(card.dataset.filmId) === String(id))?.children[5]?.focus();
+  const card = Array.from(cards).find((card) => String(card.dataset.filmId) === String(id));
+  if (card && !card.hidden) card.children[5].focus();
+  else catalogQueryInput.focus();
 }
 
 function openRatingEditor(id) {

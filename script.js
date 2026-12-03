@@ -375,6 +375,7 @@ function compareCatalogFilms(left, right) {
 function applyCatalogSearch() {
   const query = catalogQuery.toLocaleLowerCase("ru");
   const yearFilter = catalogYears.from !== null || catalogYears.to !== null;
+  const results = [];
   for (const list of catalogLists) {
     const container = document.querySelector(`#${list.id}`);
     // Каждый раз начинаем с исходного порядка: равные значения не зависят от прошлой сортировки.
@@ -400,6 +401,7 @@ function applyCatalogSearch() {
       if (!card.hidden) visible++;
     }
     document.querySelector(`#${list.id}-count`).textContent = query || yearFilter || catalogMinimumRating !== null ? `Найдено: ${visible} из ${cards.length}` : String(cards.length);
+    results.push(`${list.title}: найдено ${visible} из ${cards.length}`);
     const empty = document.querySelector(`#${list.id}-empty`);
     empty.hidden = visible > 0;
     empty.textContent = cards.length > 0
@@ -411,7 +413,7 @@ function applyCatalogSearch() {
   if (yearFilter) conditions.push(`Годы: ${catalogYears.from ?? "без нижней границы"} — ${catalogYears.to ?? "без верхней границы"}`);
   if (catalogMinimumRating !== null) conditions.push(`Минимальная личная оценка: ${catalogMinimumRating}`);
   if (catalogSort !== "original") conditions.push(`Сортировка: ${catalogSortLabels[catalogSort]}`);
-  catalogSearchStatus.textContent = conditions.join(". ") || "Показаны все сохранённые фильмы";
+  catalogSearchStatus.textContent = `${conditions.join(". ") || "Показаны все сохранённые фильмы"}. ${results.join(". ")}.`;
 }
 
 function setCatalogFilters() {

@@ -685,6 +685,9 @@ async function run() {
       assert.equal(currentCard().hidden, true);
       assert.equal(active, pn["catalog-query"]);
       assert.equal(pn[list].children.filter((card) => !card.hidden).length, extra ? 1 : 0);
+      assert(pn["catalog-search-status"].textContent.includes(
+        `${list === "watchlist" ? "Хочу посмотреть" : "Просмотрено"}: найдено ${extra ? 1 : 0} из ${extra ? 2 : 1}`
+      ));
       assert.equal(pn[list + "-count"].textContent, extra ? "Найдено: 1 из 2" : "Найдено: 0 из 1");
       const reloaded = storagePage(page.values.get("kinova.catalog"));
       const saved = JSON.parse(page.values.get("kinova.catalog")).films.find((film) => film.id === 801);
@@ -896,6 +899,13 @@ async function run() {
     { ...validFilm, id: 602, nameRu: "Тест А", personalRating: 9, status: "watched" },
   ] }));
   const on = operations.nodes;
+  assert.equal(storagePage().nodes["catalog-search-status"].textContent,
+    "Показаны все сохранённые фильмы. Хочу посмотреть: найдено 0 из 0. Просмотрено: найдено 0 из 0.");
+  const assertResults = (planned, watched) => assert(on["catalog-search-status"].textContent.endsWith(
+    `Хочу посмотреть: найдено ${planned}. Просмотрено: найдено ${watched}.`
+  ));
+  assertResults("1 из 1", "1 из 1");
+  assert.match(read("index.html"), /id="catalog-search-status"[^>]*role="status"[^>]*aria-live="polite"/);
   const operationIds = (list) => on[list].children.filter((card) => !card.hidden).map((card) => card.dataset.filmId);
   on["catalog-query"].value = "Тест";
   on["catalog-search-form"].listeners.submit({ preventDefault() {} });
@@ -908,17 +918,21 @@ async function run() {
   vm.runInContext('addToCatalog({ id: 603, nameRu: "Тест В", year: 2005 }, "planned")', operations.context);
   assert.deepEqual(operationIds("watchlist"), [601]); // Новая запись ещё без личной оценки.
   assert.equal(on["watchlist-count"].textContent, "Найдено: 1 из 2");
+  assertResults("1 из 2", "1 из 1");
   on.watchlist.children.find((card) => card.dataset.filmId === 601).children[3].listeners.click();
+  assertResults("0 из 1", "2 из 2");
   assert.deepEqual(operationIds("watched"), [602, 601]);
   on.watched.children.find((card) => card.dataset.filmId === 601).children[5].listeners.click();
   let operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 601).children[6];
   operationsEditor.children[2].value = "7";
   operationsEditor.listeners.submit({ preventDefault() {} });
   assert.deepEqual(operationIds("watched"), [602]);
+  assertResults("0 из 1", "1 из 2");
   on.watched.children.find((card) => card.dataset.filmId === 602).children[5].listeners.click();
   operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 602).children[6];
   operationsEditor.children[5].value = "Черновик до удаления и импорта";
   vm.runInContext('deleteFilm(601)', operations.context);
+  assertResults("0 из 1", "1 из 1");
   assert.equal(on["catalog-undo-panel"].hidden, false);
   resetFilters(operations);
   assert.equal(on["catalog-undo-panel"].hidden, false);

@@ -39,6 +39,10 @@ const catalogQueryInput = document.querySelector("#catalog-query");
 const catalogSearchError = document.querySelector("#catalog-search-error");
 const catalogSearchStatus = document.querySelector("#catalog-search-status");
 let catalogQuery = "";
+const catalogYearFrom = document.querySelector("#catalog-year-from");
+const catalogYearTo = document.querySelector("#catalog-year-to");
+const catalogYearError = document.querySelector("#catalog-year-error");
+let catalogYears = { from: null, to: null };
 
 // Подборки загружаются по кнопке через свою серверную функцию.
 const discoverForm = document.querySelector("#discover-form");
@@ -345,23 +349,52 @@ importFile.addEventListener("change", async () => {
 
 function applyCatalogSearch() {
   const query = catalogQuery.toLocaleLowerCase("ru");
+  const yearFilter = catalogYears.from !== null || catalogYears.to !== null;
   for (const list of catalogLists) {
     const cards = document.querySelector(`#${list.id}`).children;
     let visible = 0;
     for (const card of cards) {
       const film = catalog.get(Number(card.dataset.filmId));
       const title = film.nameRu || film.nameOriginal || "Без названия";
-      card.hidden = !title.toLocaleLowerCase("ru").includes(query);
+      const matchesYear = !yearFilter || (Number.isInteger(film.year) && film.year >= 1 && film.year <= 9999
+        && (catalogYears.from === null || film.year >= catalogYears.from)
+        && (catalogYears.to === null || film.year <= catalogYears.to));
+      card.hidden = !title.toLocaleLowerCase("ru").includes(query) || !matchesYear;
       if (!card.hidden) visible++;
     }
-    document.querySelector(`#${list.id}-count`).textContent = query ? `Найдено: ${visible} из ${cards.length}` : String(cards.length);
+    document.querySelector(`#${list.id}-count`).textContent = query || yearFilter ? `Найдено: ${visible} из ${cards.length}` : String(cards.length);
     const empty = document.querySelector(`#${list.id}-empty`);
     empty.hidden = visible > 0;
     empty.textContent = cards.length > 0
-      ? "В этом списке ничего не найдено. Измените запрос или нажмите „Показать все“"
+      ? "В этом списке нет фильмов по текущим условиям. Измените поиск или очистите границы годов"
       : "Пока нет фильмов. Добавьте фильм из поиска";
   }
+  const conditions = [];
+  if (catalogQuery) conditions.push(`Поиск в каталоге: «${catalogQuery}»`);
+  if (yearFilter) conditions.push(`Годы: ${catalogYears.from ?? "без нижней границы"} — ${catalogYears.to ?? "без верхней границы"}`);
+  catalogSearchStatus.textContent = conditions.join(". ") || "Показаны все сохранённые фильмы";
 }
+
+function setCatalogYears() {
+  const fields = [catalogYearFrom, catalogYearTo];
+  const values = fields.map((field) => field.value.trim());
+  const invalid = values.map((value, index) => Boolean(fields[index].validity?.badInput)
+    || (value !== "" && (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 9999)));
+  const reversed = !invalid.some(Boolean) && values.every((value) => value !== "") && Number(values[0]) > Number(values[1]);
+  fields.forEach((field, index) => {
+    if (invalid[index] || reversed) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  });
+  catalogYearError.textContent = invalid.some(Boolean)
+    ? "Укажите целый год от 1 до 9999 или оставьте поле пустым. Предыдущие условия сохранены"
+    : reversed ? "Год «от» не должен быть больше года «до». Предыдущие условия сохранены" : "";
+  if (invalid.some(Boolean) || reversed) return;
+  catalogYears = { from: values[0] === "" ? null : Number(values[0]), to: values[1] === "" ? null : Number(values[1]) };
+  applyCatalogSearch();
+}
+
+catalogYearFrom.addEventListener("change", setCatalogYears);
+catalogYearTo.addEventListener("change", setCatalogYears);
 
 function setCatalogQuery(value) {
   const query = value.trim();
@@ -375,7 +408,6 @@ function setCatalogQuery(value) {
   catalogQueryInput.removeAttribute("aria-invalid");
   catalogQuery = query;
   applyCatalogSearch();
-  catalogSearchStatus.textContent = query ? `Поиск в каталоге: «${query}»` : "Показаны все сохранённые фильмы";
 }
 
 catalogSearchForm.addEventListener("submit", (event) => {

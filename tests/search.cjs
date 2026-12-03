@@ -22,6 +22,7 @@ function element() {
 async function run() {
   const nodes = Object.fromEntries(["search-form", "query", "input-error", "search-status", "results", "result-count", "watchlist", "watchlist-count", "watchlist-empty", "watched", "watched-count", "watched-empty", "catalog-status", "storage-status", "catalog-search-form", "catalog-query", "catalog-search-error", "catalog-search-status", "catalog-search-reset", "catalog-export", "catalog-export-status", "catalog-import-choose", "catalog-import-file", "catalog-import-hint", "catalog-import-status", "catalog-import-preview", "catalog-import-title", "catalog-import-name", "catalog-import-summary", "catalog-import-cancel"].map((id) => [id, element()]));
   const stored = new Map([["unrelated", "keep"]]);
+  for (const id of ["catalog-year-from", "catalog-year-to", "catalog-year-error"]) nodes[id] = element();
   nodes["catalog-import-confirm"] = element();
   nodes["catalog-title"] = element();
   nodes["catalog-delete-status"] = element();
@@ -536,7 +537,7 @@ async function run() {
   localSubmit();
   assert.equal(visibleIds("watchlist").length, 0);
   assert.equal(localNodes["watchlist-empty"].hidden, false);
-  assert(localNodes["watchlist-empty"].textContent.startsWith("В этом списке ничего не найдено"));
+  assert(localNodes["watchlist-empty"].textContent.startsWith("В этом списке нет фильмов по текущим условиям"));
   assert.equal(localPage.values.get("kinova.catalog"), localRaw);
   assert.equal(localPage.writes(), 0);
   localNodes["catalog-search-reset"].listeners.click();
@@ -564,6 +565,76 @@ async function run() {
   assert.deepEqual(visibleIds("watchlist"), [102]);
   assert.equal(localNodes["watchlist-count"].textContent, "1");
   assert.equal(localPage.networkCalls(), 0);
+
+  // Диапазон годов: оба списка, включённые границы и неизменность хранения.
+  const yearRaw = JSON.stringify({ version: 2, films: ["planned", "watched"].flatMap((status, index) =>
+    [2000, 2010, 2020, null].map((year, offset) => ({ ...validFilm, id: 300 + index * 10 + offset,
+      nameRu: offset === 1 ? "Бета" : "Альфа", status, year }))) });
+  const yearPage = storagePage(yearRaw);
+  const yn = yearPage.nodes;
+  const years = (from, to) => {
+    yn["catalog-year-from"].value = from;
+    yn["catalog-year-to"].value = to;
+    yn["catalog-year-from"].listeners.change();
+  };
+  const visibleYears = (list) => yearPage.nodes[list].children.filter((card) => !card.hidden).map((card) => card.dataset.filmId);
+  years("2000", "2010");
+  assert.deepEqual(visibleYears("watchlist"), [301, 300]);
+  assert.deepEqual(visibleYears("watched"), [311, 310]);
+  assert.equal(yn["watchlist-count"].textContent, "Найдено: 2 из 4");
+  years("2010", "");
+  assert.deepEqual(visibleYears("watchlist"), [302, 301]);
+  years("", "2010");
+  assert.deepEqual(visibleYears("watchlist"), [301, 300]);
+  for (const [from, to] of [["2020", "2000"], ["2000.5", ""], ["0", ""], ["", "10000"], ["abc", ""], ["1e3", ""]]) {
+    years(from, to);
+    assert(yn["catalog-year-error"].textContent);
+    assert.deepEqual(visibleYears("watchlist"), [301, 300]);
+  }
+  yn["catalog-year-from"].validity = { badInput: true };
+  years("", "");
+  assert.equal(yn["catalog-year-from"].attrs["aria-invalid"], "true");
+  assert.deepEqual(visibleYears("watchlist"), [301, 300]);
+  yn["catalog-year-from"].validity.badInput = false;
+  years("1", "9999");
+  assert.equal(yn["catalog-year-error"].textContent, "");
+  assert.equal(yn["catalog-year-from"].attrs["aria-invalid"], undefined);
+  assert.deepEqual(visibleYears("watchlist"), [302, 301, 300]);
+  yn["catalog-query"].value = "Бета"; // Неотправленный текст не применяется фильтром.
+  years("2000", "2010");
+  assert.deepEqual(visibleYears("watchlist"), [301, 300]);
+  yn["catalog-search-form"].listeners.submit({ preventDefault() {} });
+  assert.deepEqual(visibleYears("watchlist"), [301]);
+  assert.deepEqual(visibleYears("watched"), [311]);
+  years("2020", "2020");
+  assert.deepEqual(visibleYears("watchlist"), []);
+  assert.equal(yn["watchlist-empty"].hidden, false);
+  yn["catalog-search-reset"].listeners.click();
+  assert.deepEqual(visibleYears("watchlist"), [302]);
+  assert(yn["catalog-search-status"].textContent.includes("2020"));
+  years("", "");
+  assert.deepEqual(visibleYears("watchlist"), [303, 302, 301, 300]);
+  assert.equal(yn["watchlist-count"].textContent, "4");
+  let draftCard = yn.watchlist.children.find((card) => card.dataset.filmId === 300);
+  draftCard.children[5].listeners.click();
+  draftCard = yn.watchlist.children.find((card) => card.dataset.filmId === 300);
+  const yearDraft = draftCard.children[6];
+  yearDraft.children[5].value = "Черновик при фильтрации";
+  years("2020", "");
+  assert.equal(draftCard.hidden, true);
+  years("", "");
+  assert.equal(draftCard.children[6], yearDraft);
+  assert.equal(yearDraft.children[5].value, "Черновик при фильтрации");
+  assert.equal(yearPage.writes(), 0);
+  assert.equal(yearPage.values.get("kinova.catalog"), yearRaw);
+  assert.equal(yearPage.networkCalls(), 0);
+  years("2020", "");
+  const yearsReloaded = storagePage(yearPage.values.get("kinova.catalog"));
+  assert.equal(yearsReloaded.nodes["watchlist-count"].textContent, "4");
+  const emptyYearPage = storagePage(null);
+  emptyYearPage.nodes["catalog-year-to"].value = "2010";
+  emptyYearPage.nodes["catalog-year-to"].listeners.change();
+  assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
 
   // Выгрузка всех сохранённых данных, без черновика и без сети.
   const exportRaw = JSON.stringify({ version: 2, films: [

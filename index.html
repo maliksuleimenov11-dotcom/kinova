@@ -129,9 +129,24 @@
           <button type="submit" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Найти в каталоге</button>
           <button id="catalog-search-reset" type="button" class="box-border min-h-14 min-w-[120px] max-w-full cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold whitespace-normal text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4 disabled:cursor-wait disabled:bg-surface-container disabled:text-on-surface-variant max-[600px]:min-w-24 max-[600px]:px-4 flex-auto">Показать все</button>
         </div>
-        <p id="catalog-search-hint" class="demo-note my-4 text-label text-on-surface-variant">Только сохранённые фильмы. Лимит API не расходуется.</p>
+        <p id="catalog-search-hint" class="demo-note my-4 text-label text-on-surface-variant">Только сохранённые фильмы. Лимит API не расходуется. «Показать все» очищает только поиск по названию; границы годов сохраняются.</p>
         <p id="catalog-search-error" class="error mt-2 mb-0 text-label text-error empty:hidden" role="alert"></p>
       </form>
+      <fieldset class="m-0 mt-6 min-w-0 rounded-md3-md border border-solid border-outline p-4">
+        <legend class="px-2 text-title text-on-surface">Годы выпуска</legend>
+        <div class="grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
+          <div class="min-w-0">
+            <label for="catalog-year-from" class="mb-2 block text-label text-on-surface">Год от</label>
+            <input id="catalog-year-from" type="number" min="1" max="9999" step="1" aria-describedby="catalog-year-hint catalog-year-error" class="box-border min-h-14 min-w-0 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+          </div>
+          <div class="min-w-0">
+            <label for="catalog-year-to" class="mb-2 block text-label text-on-surface">Год до</label>
+            <input id="catalog-year-to" type="number" min="1" max="9999" step="1" aria-describedby="catalog-year-hint catalog-year-error" class="box-border min-h-14 min-w-0 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+          </div>
+        </div>
+        <p id="catalog-year-hint" class="my-4 text-label text-on-surface-variant">Границы включаются в диапазон. Оставьте поле пустым, чтобы не ограничивать эту сторону. При ограничении по году фильмы без года скрываются. Изменения применяются после подтверждения поля: Tab или щелчок вне поля.</p>
+        <p id="catalog-year-error" class="mt-2 mb-0 text-label text-error empty:hidden" role="alert"></p>
+      </fieldset>
       <p id="catalog-search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>
       <p class="my-8 text-body text-primary-container empty:hidden" id="catalog-status" role="status" aria-live="polite"></p>
       <p id="catalog-delete-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite"></p>

@@ -22,7 +22,7 @@ function element() {
 async function run() {
   const nodes = Object.fromEntries(["search-form", "query", "input-error", "search-status", "results", "result-count", "watchlist", "watchlist-count", "watchlist-empty", "watched", "watched-count", "watched-empty", "catalog-status", "storage-status", "catalog-search-form", "catalog-query", "catalog-search-error", "catalog-search-status", "catalog-search-reset", "catalog-export", "catalog-export-status", "catalog-import-choose", "catalog-import-file", "catalog-import-hint", "catalog-import-status", "catalog-import-preview", "catalog-import-title", "catalog-import-name", "catalog-import-summary", "catalog-import-cancel"].map((id) => [id, element()]));
   const stored = new Map([["unrelated", "keep"]]);
-  for (const id of ["catalog-year-from", "catalog-year-to", "catalog-year-error"]) nodes[id] = element();
+  for (const id of ["catalog-year-from", "catalog-year-to", "catalog-year-error", "catalog-min-rating", "catalog-rating-error"]) nodes[id] = element();
   nodes["catalog-import-confirm"] = element();
   nodes["catalog-title"] = element();
   nodes["catalog-delete-status"] = element();
@@ -634,6 +634,88 @@ async function run() {
   const emptyYearPage = storagePage(null);
   emptyYearPage.nodes["catalog-year-to"].value = "2010";
   emptyYearPage.nodes["catalog-year-to"].listeners.change();
+  assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
+
+  // Минимальная личная оценка: пороги, совместные условия, сохранение оценки.
+  const minimumRaw = JSON.stringify({ version: 2, films: ["planned", "watched"].flatMap((status, index) =>
+    [1, 8, 10, null].map((personalRating, offset) => ({ ...validFilm, id: 400 + index * 10 + offset,
+      nameRu: offset === 1 ? "Бета" : "Альфа", status, year: offset === 2 ? 2020 : 2000,
+      personalRating, rating: offset === 3 ? 10 : 1 }))) });
+  const minimumPage = storagePage(minimumRaw);
+  const mn = minimumPage.nodes;
+  const minimum = (value) => {
+    mn["catalog-min-rating"].value = value;
+    mn["catalog-min-rating"].listeners.change();
+  };
+  const minimumIds = (list) => mn[list].children.filter((card) => !card.hidden).map((card) => card.dataset.filmId);
+  minimum("1");
+  assert.deepEqual(minimumIds("watchlist"), [402, 401, 400]);
+  assert.deepEqual(minimumIds("watched"), [412, 411, 410]);
+  minimum("8");
+  assert.deepEqual(minimumIds("watchlist"), [402, 401]);
+  assert.equal(mn["watchlist-count"].textContent, "Найдено: 2 из 4");
+  minimum("10");
+  assert.deepEqual(minimumIds("watchlist"), [402]);
+  assert.deepEqual(minimumIds("watched"), [412]);
+  for (const invalidMinimum of ["0", "11", "1.5", "abc"]) {
+    minimum(invalidMinimum);
+    assert(mn["catalog-rating-error"].textContent);
+    assert.equal(mn["catalog-min-rating"].attrs["aria-invalid"], "true");
+    assert.deepEqual(minimumIds("watchlist"), [402]);
+  }
+  minimum("");
+  assert.equal(mn["catalog-rating-error"].textContent, "");
+  assert.equal(mn["catalog-min-rating"].attrs["aria-invalid"], undefined);
+  assert.deepEqual(minimumIds("watchlist"), [403, 402, 401, 400]);
+  mn["catalog-query"].value = "Бета";
+  minimum("8"); // Набранное, но не отправленное название не применяется.
+  assert.deepEqual(minimumIds("watchlist"), [402, 401]);
+  mn["catalog-year-to"].value = "2010";
+  mn["catalog-year-to"].listeners.change();
+  assert.deepEqual(minimumIds("watchlist"), [401]);
+  assert.deepEqual(minimumIds("watched"), [411]);
+  mn["catalog-search-form"].listeners.submit({ preventDefault() {} });
+  assert.deepEqual(minimumIds("watchlist"), [401]);
+  minimum("10");
+  assert.deepEqual(minimumIds("watchlist"), []);
+  assert.equal(mn["watchlist-empty"].hidden, false);
+  mn["catalog-search-reset"].listeners.click();
+  assert.deepEqual(minimumIds("watchlist"), []); // Оба фильтра сохраняются.
+  mn["catalog-year-to"].value = "1990";
+  mn["catalog-year-from"].value = "2020";
+  minimum("1"); // Нельзя частично применить оценку при неверном диапазоне.
+  assert.deepEqual(minimumIds("watchlist"), []);
+  assert(mn["catalog-search-status"].textContent.includes("оценка: 10"));
+  mn["catalog-year-from"].value = "";
+  mn["catalog-year-to"].value = "";
+  minimum("8");
+  assert.deepEqual(minimumIds("watchlist"), [402, 401]);
+  assert.equal(minimumPage.writes(), 0);
+  assert.equal(minimumPage.values.get("kinova.catalog"), minimumRaw);
+  assert.equal(minimumPage.networkCalls(), 0);
+  let minimumCard = mn.watchlist.children.find((card) => card.dataset.filmId === 401);
+  minimumCard.children[5].listeners.click();
+  minimumCard = mn.watchlist.children.find((card) => card.dataset.filmId === 401);
+  const minimumDraft = minimumCard.children[6];
+  minimumDraft.children[5].value = "Не терять при смене фильтра";
+  minimum("10");
+  assert.equal(minimumCard.hidden, true);
+  minimum("8");
+  assert.equal(minimumCard.children[6], minimumDraft);
+  assert.equal(minimumDraft.children[5].value, "Не терять при смене фильтра");
+  minimumDraft.children[2].value = "7";
+  minimumDraft.listeners.submit({ preventDefault() {} });
+  assert.deepEqual(minimumIds("watchlist"), [402]);
+  assert.equal(mn["watchlist-count"].textContent, "Найдено: 1 из 4");
+  assert.equal(JSON.parse(minimumPage.values.get("kinova.catalog")).films.find((film) => film.id === 401).personalRating, 7);
+  mn.watchlist.children.find((card) => card.dataset.filmId === 402).children[3].listeners.click();
+  assert.deepEqual(minimumIds("watchlist"), []);
+  assert.deepEqual(minimumIds("watched"), [402, 412, 411]);
+  const minimumReload = storagePage(minimumPage.values.get("kinova.catalog"));
+  assert.equal(minimumReload.nodes["catalog-min-rating"].value, "");
+  assert.equal(minimumReload.nodes["watchlist-count"].textContent, "3");
+  emptyYearPage.nodes["catalog-min-rating"].value = "10";
+  emptyYearPage.nodes["catalog-min-rating"].listeners.change();
   assert.equal(emptyYearPage.nodes["watchlist-empty"].textContent, "Пока нет фильмов. Добавьте фильм из поиска");
 
   // Выгрузка всех сохранённых данных, без черновика и без сети.

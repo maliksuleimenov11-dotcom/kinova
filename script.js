@@ -43,6 +43,9 @@ const catalogYearFrom = document.querySelector("#catalog-year-from");
 const catalogYearTo = document.querySelector("#catalog-year-to");
 const catalogYearError = document.querySelector("#catalog-year-error");
 let catalogYears = { from: null, to: null };
+const catalogMinRating = document.querySelector("#catalog-min-rating");
+const catalogRatingError = document.querySelector("#catalog-rating-error");
+let catalogMinimumRating = null;
 
 // Подборки загружаются по кнопке через свою серверную функцию.
 const discoverForm = document.querySelector("#discover-form");
@@ -359,23 +362,26 @@ function applyCatalogSearch() {
       const matchesYear = !yearFilter || (Number.isInteger(film.year) && film.year >= 1 && film.year <= 9999
         && (catalogYears.from === null || film.year >= catalogYears.from)
         && (catalogYears.to === null || film.year <= catalogYears.to));
-      card.hidden = !title.toLocaleLowerCase("ru").includes(query) || !matchesYear;
+      const matchesRating = catalogMinimumRating === null || (Number.isInteger(film.personalRating)
+        && film.personalRating >= catalogMinimumRating && film.personalRating <= 10);
+      card.hidden = !title.toLocaleLowerCase("ru").includes(query) || !matchesYear || !matchesRating;
       if (!card.hidden) visible++;
     }
-    document.querySelector(`#${list.id}-count`).textContent = query || yearFilter ? `Найдено: ${visible} из ${cards.length}` : String(cards.length);
+    document.querySelector(`#${list.id}-count`).textContent = query || yearFilter || catalogMinimumRating !== null ? `Найдено: ${visible} из ${cards.length}` : String(cards.length);
     const empty = document.querySelector(`#${list.id}-empty`);
     empty.hidden = visible > 0;
     empty.textContent = cards.length > 0
-      ? "В этом списке нет фильмов по текущим условиям. Измените поиск или очистите границы годов"
+      ? "В этом списке нет фильмов по текущим условиям. Измените поиск, очистите границы годов или выберите личную оценку „Любая“"
       : "Пока нет фильмов. Добавьте фильм из поиска";
   }
   const conditions = [];
   if (catalogQuery) conditions.push(`Поиск в каталоге: «${catalogQuery}»`);
   if (yearFilter) conditions.push(`Годы: ${catalogYears.from ?? "без нижней границы"} — ${catalogYears.to ?? "без верхней границы"}`);
+  if (catalogMinimumRating !== null) conditions.push(`Минимальная личная оценка: ${catalogMinimumRating}`);
   catalogSearchStatus.textContent = conditions.join(". ") || "Показаны все сохранённые фильмы";
 }
 
-function setCatalogYears() {
+function setCatalogFilters() {
   const fields = [catalogYearFrom, catalogYearTo];
   const values = fields.map((field) => field.value.trim());
   const invalid = values.map((value, index) => Boolean(fields[index].validity?.badInput)
@@ -388,13 +394,20 @@ function setCatalogYears() {
   catalogYearError.textContent = invalid.some(Boolean)
     ? "Укажите целый год от 1 до 9999 или оставьте поле пустым. Предыдущие условия сохранены"
     : reversed ? "Год «от» не должен быть больше года «до». Предыдущие условия сохранены" : "";
-  if (invalid.some(Boolean) || reversed) return;
+  const ratingValue = catalogMinRating.value;
+  const invalidRating = ratingValue !== "" && !/^(?:[1-9]|10)$/.test(ratingValue);
+  catalogRatingError.textContent = invalidRating ? "Выберите «Любая» или целую личную оценку от 1 до 10. Предыдущие условия сохранены" : "";
+  if (invalidRating) catalogMinRating.setAttribute("aria-invalid", "true");
+  else catalogMinRating.removeAttribute("aria-invalid");
+  if (invalid.some(Boolean) || reversed || invalidRating) return;
   catalogYears = { from: values[0] === "" ? null : Number(values[0]), to: values[1] === "" ? null : Number(values[1]) };
+  catalogMinimumRating = ratingValue === "" ? null : Number(ratingValue);
   applyCatalogSearch();
 }
 
-catalogYearFrom.addEventListener("change", setCatalogYears);
-catalogYearTo.addEventListener("change", setCatalogYears);
+catalogYearFrom.addEventListener("change", setCatalogFilters);
+catalogYearTo.addEventListener("change", setCatalogFilters);
+catalogMinRating.addEventListener("change", setCatalogFilters);
 
 function setCatalogQuery(value) {
   const query = value.trim();

@@ -1,5 +1,33 @@
 "use strict";
 
+// Показывает приветствие по местному времени и случайный совет о фильмах.
+function showGreeting() {
+  const hour = new Date().getHours();
+  let greeting;
+
+  if (hour < 12) {
+    greeting = "Доброе утро";
+  } else if (hour < 18) {
+    greeting = "Добрый день";
+  } else {
+    greeting = "Добрый вечер";
+  }
+
+  const tips = [
+    "Добавьте интересный фильм в список «Хочу посмотреть».",
+    "Попробуйте фильм в новом для себя жанре.",
+    "После просмотра запишите короткий отзыв.",
+    "Поставьте фильму личную оценку, пока впечатления свежи.",
+    "Выберите фильм для совместного просмотра с друзьями.",
+  ];
+  const tipIndex = Math.floor(Math.random() * tips.length);
+
+  document.querySelector("#greeting").textContent = greeting;
+  document.querySelector("#daily-tip").textContent = "Совет дня: " + tips[tipIndex];
+}
+
+showGreeting();
+
 const form = document.querySelector("#search-form");
 const input = document.querySelector("#query");
 const button = form.querySelector("button");

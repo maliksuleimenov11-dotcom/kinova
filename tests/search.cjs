@@ -19,8 +19,16 @@ function element() {
   };
 }
 
+// Проверяет заполнение приветствия и совета при запуске страницы.
+function checkGreeting(nodes) {
+  assert(["Доброе утро", "Добрый день", "Добрый вечер"].includes(nodes.greeting.textContent));
+  assert(nodes["daily-tip"].textContent.startsWith("Совет дня: "));
+  assert(nodes["daily-tip"].textContent.length > "Совет дня: ".length);
+}
+
 async function run() {
   const nodes = Object.fromEntries(["search-form", "query", "input-error", "search-status", "results", "result-count", "watchlist", "watchlist-count", "watchlist-empty", "watched", "watched-count", "watched-empty", "catalog-status", "storage-status", "catalog-search-form", "catalog-query", "catalog-search-error", "catalog-search-status", "catalog-search-reset", "catalog-export", "catalog-export-status", "catalog-import-choose", "catalog-import-file", "catalog-import-hint", "catalog-import-status", "catalog-import-preview", "catalog-import-title", "catalog-import-name", "catalog-import-summary", "catalog-import-cancel"].map((id) => [id, element()]));
+  for (const id of ["greeting", "daily-tip"]) nodes[id] = element();
   const stored = new Map([["unrelated", "keep"]]);
   nodes["catalog-sort"] = element();
   nodes["catalog-sort"].value = "original";
@@ -51,6 +59,7 @@ async function run() {
     fetch: async (url, options) => { requests++; assert.equal(new URL(url, "http://localhost").pathname, "/api/search"); assert(options.signal); return reply(); },
   });
   vm.runInContext(read("script.js"), client);
+  checkGreeting(nodes);
   const submit = () => nodes["search-form"].listeners.submit({ preventDefault() {} });
   const ready = () => { assert.equal(button.disabled, false); assert.equal(nodes.results.attrs["aria-busy"], "false"); };
   const message = () => nodes["search-status"].textContent;
@@ -230,6 +239,7 @@ async function run() {
     document: { querySelector: (selector) => freshNodes[selector.slice(1)], createElement: element },
   });
   vm.runInContext(read("script.js"), freshContext);
+  checkGreeting(freshNodes);
   for (const id of ["watchlist", "watched"]) {
     assert.deepEqual(freshNodes[id].children.map((item) => item.dataset.filmId), nodes[id].children.map((item) => item.dataset.filmId));
     assert.equal(freshNodes[`${id}-count`].textContent, nodes[`${id}-count`].textContent);
@@ -262,6 +272,7 @@ async function run() {
       fetch: () => { networkCalls++; return response(); },
     });
     vm.runInContext(read("script.js"), context);
+    checkGreeting(pageNodes);
     return { nodes: pageNodes, values, context, button: searchButton, writes: () => writes, failWrite: (value) => { failWrite = value; }, respond: (value) => { response = value; }, networkCalls: () => networkCalls };
   }
   const validFilm = { id: 11, status: "planned", nameRu: "Первый фильм", nameOriginal: null, year: 2000, rating: 8, poster: null };

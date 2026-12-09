@@ -888,7 +888,7 @@ function createCard(film) {
   card.className = "film-card min-w-0";
   card.dataset.filmId = film.id;
   const poster = document.createElement("div");
-  poster.className = "poster grid aspect-[2/3] place-items-center overflow-hidden rounded-md3-md bg-surface-container text-label text-on-surface-variant max-[600px]:max-h-[460px]";
+  poster.className = "poster grid aspect-[2/3] place-items-center overflow-hidden rounded-md3-md bg-surface-container text-label text-on-surface-variant";
   poster.textContent = "Нет постера";
   const title = film.nameRu || film.nameOriginal || "Без названия";
   if (film.poster) {

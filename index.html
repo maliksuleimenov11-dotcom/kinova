@@ -77,7 +77,7 @@
     <section class="results-section min-h-[280px] border-0 border-t border-solid border-outline pt-8 pb-16" aria-labelledby="results-title">
       <div class="results-heading flex items-center justify-between gap-4"><h2 id="results-title" class="m-0 text-title font-semibold text-on-surface">Результаты поиска</h2><span id="result-count" class="text-label text-on-surface-variant"></span></div>
       <p id="search-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Здесь появятся фильмы. Введите название и нажмите «Найти».</p>
-      <div id="results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
+      <div id="results" class="film-grid mt-6 grid grid-cols-2 min-[1024px]:grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
     <section class="discover-section border-0 border-t border-solid border-outline pt-8 pb-12" aria-labelledby="discover-title">
       <h2 id="discover-title" class="m-0 text-title font-semibold text-on-surface">Что посмотреть</h2>
@@ -99,7 +99,7 @@
       <p class="demo-note my-4 text-label text-on-surface-variant">Премьеры — выход фильмов в России, а не месячный топ. Месяцы определяются по UTC+5. Показываем не более 20 карточек.</p>
       <h3 id="discover-results-title" class="mt-8 mb-4 text-title font-semibold text-on-surface wrap-anywhere">Подборка ещё не загружена</h3>
       <p id="discover-status" class="status my-8 text-body text-on-surface-variant empty:hidden" role="status" aria-live="polite">Выберите подборку и нажмите „Показать подборку“</p>
-      <div id="discover-results" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
+      <div id="discover-results" class="film-grid mt-6 grid grid-cols-2 min-[1024px]:grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8" aria-busy="false"></div>
     </section>
     <section class="catalog-section border-0 border-t border-solid border-outline pt-8 pb-16" aria-labelledby="catalog-title">
       <h2 id="catalog-title" class="m-0 text-title font-semibold text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4" tabindex="-1">Мой каталог</h2>
@@ -191,10 +191,10 @@
       </div>
       <h3 class="my-4 text-title font-semibold text-on-surface">Хочу посмотреть <span id="watchlist-count" class="ml-2 text-label text-on-surface-variant">0</span></h3>
       <p id="watchlist-empty" class="status my-8 text-body text-on-surface-variant empty:hidden">Пока нет фильмов. Добавьте фильм из поиска</p>
-      <div id="watchlist" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
+      <div id="watchlist" class="film-grid mt-6 grid grid-cols-2 min-[1024px]:grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
       <h3 class="my-4 text-title font-semibold text-on-surface">Просмотрено <span id="watched-count" class="ml-2 text-label text-on-surface-variant">0</span></h3>
       <p id="watched-empty" class="status my-8 text-body text-on-surface-variant empty:hidden">Пока нет фильмов. Добавьте фильм из поиска</p>
-      <div id="watched" class="film-grid mt-6 grid grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
+      <div id="watched" class="film-grid mt-6 grid grid-cols-2 min-[1024px]:grid-cols-3 gap-6 max-[600px]:grid-cols-1 max-[600px]:gap-8"></div>
     </section>
     <section class="about-section flex flex-wrap items-center gap-8 border-0 border-t border-solid border-outline pt-8 pb-12" aria-labelledby="about-title">
       <div class="about-copy min-w-0 flex-[1_1_400px] text-body text-on-surface-variant">

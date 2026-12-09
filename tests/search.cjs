@@ -26,6 +26,22 @@ function checkGreeting(nodes) {
   assert(nodes["daily-tip"].textContent.length > "Совет дня: ".length);
 }
 
+// Моделирует асинхронную выдачу общей исключительной блокировки вкладкам.
+function createLockManager() {
+  const held = new Set();
+  return {
+    async request(name, options, callback) {
+      assert.equal(options.mode, "exclusive");
+      assert.equal(options.ifAvailable, true);
+      await Promise.resolve();
+      if (held.has(name)) return callback(null);
+      held.add(name);
+      try { return await callback({ name }); }
+      finally { held.delete(name); }
+    },
+  };
+}
+
 async function run() {
   const nodes = Object.fromEntries(["search-form", "query", "input-error", "search-status", "results", "result-count", "watchlist", "watchlist-count", "watchlist-empty", "watched", "watched-count", "watched-empty", "catalog-status", "storage-status", "catalog-search-form", "catalog-query", "catalog-search-error", "catalog-search-status", "catalog-search-reset", "catalog-export", "catalog-export-status", "catalog-import-choose", "catalog-import-file", "catalog-import-hint", "catalog-import-status", "catalog-import-preview", "catalog-import-title", "catalog-import-name", "catalog-import-summary", "catalog-import-cancel"].map((id) => [id, element()]));
   for (const id of ["greeting", "daily-tip"]) nodes[id] = element();
@@ -52,7 +68,7 @@ async function run() {
   let reply = async () => ({ ok: true, json: async () => ({ films: [] }) });
   let clientTimeout;
   const client = vm.createContext({
-    localStorage: storage, URL,
+    localStorage: storage, URL, navigator: { locks: createLockManager() },
     document: { querySelector: (selector) => nodes[selector.slice(1)], createElement: element },
     location: { protocol: "http:" },
     AbortSignal: { timeout(ms) { clientTimeout = ms; return new AbortController().signal; } },
@@ -94,8 +110,8 @@ async function run() {
   assert.equal(nodes.results.children[1].children[1].textContent, "Без названия");
   const beforeAdd = requests;
   const addFirst = card.children[3].listeners.click;
-  addFirst();
-  addFirst();
+  await addFirst();
+  await addFirst();
   assert.equal(nodes.watchlist.children.length, 1);
   assert.equal(nodes["watchlist-count"].textContent, "1");
   assert.equal(nodes["watchlist-empty"].hidden, true);
@@ -104,21 +120,21 @@ async function run() {
   reply = async () => ({ ok: true, json: async () => ({ films: [{ id: 1, nameRu: "Другое название" }, { id: 4, nameOriginal: "Original" }] }) });
   await submit();
   assert.equal(nodes.results.children[0].children[3].textContent, "В списке „Хочу посмотреть“");
-  nodes.results.children[1].children[3].listeners.click();
+  await nodes.results.children[1].children[3].listeners.click();
   assert.equal(nodes.watchlist.children.length, 2);
   assert.equal(nodes.watchlist.children[0].dataset.filmId, 4);
   assert.equal(nodes.watchlist.children[1].dataset.filmId, 1);
   const beforeMove = requests;
   const moveFirst = nodes.watchlist.children[0].children[3].listeners.click;
-  moveFirst();
-  moveFirst();
+  await moveFirst();
+  await moveFirst();
   assert.equal(nodes.watchlist.children.length, 1);
   assert.equal(nodes.watched.children.length, 1);
   assert.equal(nodes["watched-count"].textContent, "1");
   assert.equal(nodes["watchlist-count"].textContent, "1");
   assert.equal(nodes.results.children[1].children[3].textContent, "В списке „Просмотрено“");
   assert.equal(nodes.watched.children[0].children[3].focused, true);
-  nodes.watched.children[0].children[3].listeners.click();
+  await nodes.watched.children[0].children[3].listeners.click();
   assert.equal(nodes.watchlist.children.length, 2);
   assert.equal(nodes.watched.children.length, 0);
   assert.equal(nodes["watched-empty"].hidden, false);
@@ -165,13 +181,13 @@ async function run() {
   ready();
   assert.equal(nodes.results.children[0].children[1].textContent, "Повторный поиск");
   const directWatched = nodes.results.children[0].children[4].listeners.click;
-  directWatched();
-  directWatched();
+  await directWatched();
+  await directWatched();
   assert.equal(nodes.watched.children.length, 1);
   assert.equal(nodes.watchlist.children.length, 2);
   assert.equal(nodes.results.children[0].children[3].textContent, "В списке „Просмотрено“");
   assert.equal(nodes.results.children[0].children[3].focused, true);
-  nodes.watchlist.children[1].children[3].listeners.click();
+  await nodes.watchlist.children[1].children[3].listeners.click();
   assert.equal(nodes.watched.children[0].dataset.filmId, 1);
   assert.equal(nodes.watched.children[1].dataset.filmId, 3);
   assert.equal(nodes.watchlist.children.length + nodes.watched.children.length, 3);
@@ -194,7 +210,7 @@ async function run() {
     assert.deepEqual([nodes["watchlist-count"].textContent, nodes["watched-count"].textContent], beforeErrorsCount);
   }
   const requestsBeforeOfflineMove = requests;
-  nodes.watched.children[0].children[3].listeners.click();
+  await nodes.watched.children[0].children[3].listeners.click();
   assert.equal(requests, requestsBeforeOfflineMove);
   assert.equal(nodes.watchlist.children[0].dataset.filmId, 1);
   assert.equal(nodes.watchlist.children[0].children[1].textContent, "Original");
@@ -208,8 +224,8 @@ async function run() {
   for (const invalidCard of nodes.results.children.slice(0, 4)) assert.equal(invalidCard.children.length, 3);
   const firstDuplicate = nodes.results.children[4].children[3].listeners.click;
   const secondDuplicate = nodes.results.children[5].children[4].listeners.click;
-  firstDuplicate();
-  secondDuplicate();
+  await firstDuplicate();
+  await secondDuplicate();
   assert.equal(nodes.watchlist.children.length + nodes.watched.children.length, 4);
   assert.equal(nodes.results.children[4].children[3].textContent, "В списке „Хочу посмотреть“");
   assert.equal(nodes.results.children[5].children[3].textContent, "В списке „Хочу посмотреть“");
@@ -220,13 +236,13 @@ async function run() {
   const storedBeforeFailure = stored.get("kinova.catalog");
   const retryMove = nodes.watchlist.children[0].children[3].listeners.click;
   writeFails = true;
-  retryMove();
+  await retryMove();
   assert.equal(savedCards(), beforeFailedMove);
   assert.equal(stored.get("kinova.catalog"), storedBeforeFailure);
   assert(nodes["storage-status"].textContent.startsWith("Не удалось сохранить изменения"));
   assert.equal(nodes["catalog-status"].textContent, "");
   writeFails = false;
-  retryMove();
+  await retryMove();
   assert.equal(nodes["storage-status"].textContent, "");
   assert.equal(nodes.watched.children[0].dataset.filmId, 7);
   assert.equal(stored.get("unrelated"), "keep");
@@ -235,7 +251,7 @@ async function run() {
   const freshNodes = Object.fromEntries(Object.keys(nodes).map((id) => [id, element()]));
   freshNodes["search-form"].querySelector = () => element();
   const freshContext = vm.createContext({
-    localStorage: storage, URL,
+    localStorage: storage, URL, navigator: { locks: createLockManager() },
     document: { querySelector: (selector) => freshNodes[selector.slice(1)], createElement: element },
   });
   vm.runInContext(read("script.js"), freshContext);
@@ -247,25 +263,26 @@ async function run() {
   }
   assert.equal(freshNodes["storage-status"].textContent, "");
   const beforeRestoredDuplicate = stored.get("kinova.catalog");
-  vm.runInContext('addToCatalog({ id: 7, nameRu: "Повтор" }, "planned")', freshContext);
+  await vm.runInContext('addToCatalog({ id: 7, nameRu: "Повтор" }, "planned")', freshContext);
   assert.equal(stored.get("kinova.catalog"), beforeRestoredDuplicate);
   assert.equal(freshNodes.watchlist.children.length + freshNodes.watched.children.length, 4);
   assert(read("index.html").includes("Каталог сохраняется в этом браузере"));
 
-  function storagePage(raw, readFails = false) {
+  function storagePage(raw, readFails = false, shared = {}) {
     const pageNodes = Object.fromEntries(Object.keys(nodes).map((id) => [id, element()]));
     const searchButton = element();
     pageNodes["search-form"].querySelector = () => searchButton;
-    const values = new Map([["unrelated", "keep"]]);
+    const values = shared.values ?? new Map([["unrelated", "keep"]]);
     if (raw !== null) values.set("kinova.catalog", raw);
     let writes = 0;
     let failWrite = false;
+    let failRead = readFails;
     let networkCalls = 0;
     let response = async () => ({ ok: true, json: async () => ({ films: [{ id: 90, nameRu: "Проверка" }] }) });
     const context = vm.createContext({
-      URL, location: { protocol: "http:" }, AbortSignal,
+      URL, location: { protocol: "http:" }, AbortSignal, navigator: { locks: shared.locks ?? createLockManager() },
       localStorage: {
-        getItem(key) { if (readFails) throw new Error("denied"); return values.get(key) ?? null; },
+        getItem(key) { if (failRead) throw new Error("denied"); return values.get(key) ?? null; },
         setItem(key, value) { writes++; if (failWrite) throw new Error("quota"); values.set(key, value); },
       },
       document: { querySelector: (selector) => pageNodes[selector.slice(1)], createElement: element },
@@ -273,7 +290,7 @@ async function run() {
     });
     vm.runInContext(read("script.js"), context);
     checkGreeting(pageNodes);
-    return { nodes: pageNodes, values, context, button: searchButton, writes: () => writes, failWrite: (value) => { failWrite = value; }, respond: (value) => { response = value; }, networkCalls: () => networkCalls };
+    return { nodes: pageNodes, values, context, button: searchButton, writes: () => writes, failRead: (value) => { failRead = value; }, failWrite: (value) => { failWrite = value; }, respond: (value) => { response = value; }, networkCalls: () => networkCalls };
   }
   const validFilm = { id: 11, status: "planned", nameRu: "Первый фильм", nameOriginal: null, year: 2000, rating: 8, poster: null };
   const invalidRows = [null, { ...validFilm, id: "11" }, { ...validFilm, status: "other" },
@@ -290,14 +307,14 @@ async function run() {
     assert.equal(page.nodes.results.children.length, 1);
     assert.equal(page.nodes.results.children[0].children[3].disabled, true);
     assert.equal(page.button.disabled, false);
-    vm.runInContext('addToCatalog({ id: 90 }, "planned")', page.context);
+    await vm.runInContext('addToCatalog({ id: 90 }, "planned")', page.context);
     assert.equal(page.writes(), 0);
     assert.equal(page.values.get("kinova.catalog"), raw);
     assert.equal(page.values.get("unrelated"), "keep");
   }
   const unreadable = storagePage(JSON.stringify({ version: 1, films: [validFilm] }), true);
   assert(unreadable.nodes["storage-status"].textContent.startsWith("Не удалось прочитать каталог"));
-  vm.runInContext('addToCatalog({ id: 90 }, "planned")', unreadable.context);
+  await vm.runInContext('addToCatalog({ id: 90 }, "planned")', unreadable.context);
   assert.equal(unreadable.writes(), 0);
   const recovered = storagePage(unreadable.values.get("kinova.catalog"));
   assert.equal(recovered.nodes.watchlist.children.length, 1);
@@ -312,12 +329,12 @@ async function run() {
   assert.equal(empty.nodes["storage-status"].textContent, "");
   assert.equal(empty.nodes["watchlist-count"].textContent, "0");
   empty.failWrite(true);
-  vm.runInContext('addToCatalog({ id: 90 }, "planned")', empty.context);
+  await vm.runInContext('addToCatalog({ id: 90 }, "planned")', empty.context);
   assert.equal(empty.nodes.watchlist.children.length, 0);
   assert.equal(empty.values.has("kinova.catalog"), false);
   assert(empty.nodes["storage-status"].textContent.startsWith("Не удалось сохранить изменения"));
   empty.failWrite(false);
-  vm.runInContext('addToCatalog({ id: 90 }, "planned")', empty.context);
+  await vm.runInContext('addToCatalog({ id: 90 }, "planned")', empty.context);
   assert.equal(empty.nodes.watchlist.children.length, 1);
   assert.equal(empty.nodes["storage-status"].textContent, "");
   assert.equal(empty.values.get("unrelated"), "keep");
@@ -350,7 +367,7 @@ async function run() {
     assert.equal(restoredPage.writes(), 0);
   }
   // Перенос восстановленного фильма сохраняется и виден при следующем открытии.
-  restoredPage.nodes.watchlist.children[0].children[3].listeners.click();
+  await restoredPage.nodes.watchlist.children[0].children[3].listeners.click();
   assert.equal(restoredPage.nodes.watched.children.length, 2);
   const openedAgain = storagePage(restoredPage.values.get("kinova.catalog"));
   assert.equal(openedAgain.nodes.watchlist.children.length, 0);
@@ -368,13 +385,13 @@ async function run() {
   assert.equal(ratingForm.children[2].focused, true);
   ratingForm.children[2].value = "8";
   ratedPage.failWrite(true);
-  ratingForm.listeners.submit({ preventDefault() {} });
+  await ratingForm.listeners.submit({ preventDefault() {} });
   assert.equal(ratingCard().children[6], ratingForm);
   assert.equal(ratingForm.children[2].value, "8");
   assert.equal(ratedPage.values.get("kinova.catalog"), oldRaw);
   assert.equal(ratingCard().children[4].textContent, "Моя оценка: не указана");
   ratedPage.failWrite(false);
-  ratingForm.listeners.submit({ preventDefault() {} });
+  await ratingForm.listeners.submit({ preventDefault() {} });
   assert.equal(ratingCard().children[4].textContent, "Моя оценка: 8 из 10");
   assert.equal(ratingCard().children[5].focused, true);
   let savedRating = JSON.parse(ratedPage.values.get("kinova.catalog"));
@@ -389,26 +406,26 @@ async function run() {
   ratingForm = openRating();
   for (const invalid of ["0", "11", "2.5", "abc"]) {
     ratingForm.children[2].value = invalid;
-    ratingForm.listeners.submit({ preventDefault() {} });
+    await ratingForm.listeners.submit({ preventDefault() {} });
     assert(ratingForm.children[3].textContent.startsWith("Выберите целую оценку"));
     assert.equal(JSON.parse(ratedPage.values.get("kinova.catalog")).films[0].personalRating, 8);
   }
   for (const value of ["1", "10", ""]) {
     ratingForm.children[2].value = value;
-    ratingForm.listeners.submit({ preventDefault() {} });
+    await ratingForm.listeners.submit({ preventDefault() {} });
     assert.equal(JSON.parse(ratedPage.values.get("kinova.catalog")).films[0].personalRating, value ? Number(value) : null);
     ratingForm = openRating();
   }
   ratingForm.children[2].value = "8";
-  ratingForm.listeners.submit({ preventDefault() {} });
-  ratingCard().children[3].listeners.click();
+  await ratingForm.listeners.submit({ preventDefault() {} });
+  await ratingCard().children[3].listeners.click();
   const reloadedRating = storagePage(ratedPage.values.get("kinova.catalog"));
   assert.equal(reloadedRating.nodes.watched.children[0].children[4].textContent, "Моя оценка: 8 из 10");
   const futureReview = storagePage(JSON.stringify({ version: 2, films: [{ ...validFilm, personalRating: 9, review: "Сохранённый отзыв" }] }));
   futureReview.nodes.watchlist.children[0].children[5].listeners.click();
   const futureForm = futureReview.nodes.watchlist.children[0].children[6];
   futureForm.children[2].value = "7";
-  futureForm.listeners.submit({ preventDefault() {} });
+  await futureForm.listeners.submit({ preventDefault() {} });
   assert.equal(JSON.parse(futureReview.values.get("kinova.catalog")).films[0].review, "Сохранённый отзыв");
   const reviewPage = storagePage(JSON.stringify({ version: 2, films: [{ ...validFilm, personalRating: 8, review: "Прежний отзыв" }] }));
   const reviewCard = () => reviewPage.nodes.watchlist.children.find((card) => card.dataset.filmId === 11);
@@ -417,25 +434,25 @@ async function run() {
   const submitReview = () => reviewForm.listeners.submit({ preventDefault() {} });
   const setReview = (text) => { reviewForm.children[5].value = text; reviewForm.children[5].listeners.input(); };
   setReview("я".repeat(501));
-  submitReview();
+  await submitReview();
   assert.equal(reviewForm.children[6].textContent, "501 / 500");
   assert.equal(reviewForm.children[7].textContent, "Отзыв должен быть не длиннее 500 символов");
   assert.equal(reviewForm.children[5].value.length, 501);
   assert.equal(reviewForm.children[5].focused, true);
   assert.equal(JSON.parse(reviewPage.values.get("kinova.catalog")).films[0].review, "Прежний отзыв");
   setReview("я".repeat(500));
-  submitReview();
+  await submitReview();
   assert.equal(JSON.parse(reviewPage.values.get("kinova.catalog")).films[0].review.length, 500);
   reviewForm = openReview();
   setReview("  Отличный фильм  ");
   assert.equal(reviewForm.children[6].textContent, "14 / 500");
   reviewPage.failWrite(true);
-  submitReview();
+  await submitReview();
   assert.equal(reviewCard().children[6], reviewForm);
   assert.equal(reviewForm.children[5].value, "  Отличный фильм  ");
   assert.equal(JSON.parse(reviewPage.values.get("kinova.catalog")).films[0].review.length, 500);
   reviewPage.failWrite(false);
-  submitReview();
+  await submitReview();
   assert.equal(JSON.parse(reviewPage.values.get("kinova.catalog")).films[0].review, "Отличный фильм");
   assert.equal(reviewPage.nodes["catalog-status"].textContent, "Оценка и отзыв сохранены");
   reviewForm = openReview();
@@ -445,7 +462,7 @@ async function run() {
   assert.equal(reviewForm.children[5].value, "Отличный фильм");
   setReview("😀".repeat(500));
   assert.equal(reviewForm.children[6].textContent, "500 / 500");
-  submitReview();
+  await submitReview();
   assert.equal(Array.from(JSON.parse(reviewPage.values.get("kinova.catalog")).films[0].review).length, 500);
   reviewForm = openReview();
   setReview("<b>Фильм</b>\nВторая строка");
@@ -453,13 +470,13 @@ async function run() {
   reviewPage.nodes.query.value = "фильм";
   await reviewPage.nodes["search-form"].listeners.submit({ preventDefault() {} });
   assert.equal(reviewCard().children[6], reviewForm);
-  reviewPage.nodes.results.children[0].children[3].listeners.click();
+  await reviewPage.nodes.results.children[0].children[3].listeners.click();
   assert.equal(reviewCard().children[6], reviewForm);
   assert.equal(reviewForm.children[5].value, "<b>Фильм</b>\nВторая строка");
-  submitReview();
+  await submitReview();
   assert.equal(reviewCard().children[6].textContent, "Мой отзыв: <b>Фильм</b>\nВторая строка");
   assert.equal(reviewCard().children[6].children.length, 0);
-  reviewCard().children[3].listeners.click();
+  await reviewCard().children[3].listeners.click();
   const reviewReloaded = storagePage(reviewPage.values.get("kinova.catalog"));
   const movedReview = reviewReloaded.nodes.watched.children[0];
   assert.equal(movedReview.children[4].textContent, "Моя оценка: 8 из 10");
@@ -468,7 +485,7 @@ async function run() {
   const clearReview = reviewReloaded.nodes.watched.children[0].children[6];
   clearReview.children[2].value = "";
   clearReview.children[5].value = "   ";
-  clearReview.listeners.submit({ preventDefault() {} });
+  await clearReview.listeners.submit({ preventDefault() {} });
   const clearedPersonal = JSON.parse(reviewReloaded.values.get("kinova.catalog")).films.find((film) => film.id === 11);
   assert.equal(clearedPersonal.personalRating, null);
   assert.equal(clearedPersonal.review, "");
@@ -492,16 +509,16 @@ async function run() {
   assert.equal(finalPage.nodes.watchlist.children[0].children[6], finalForm);
   assert.equal(finalPage.values.get("kinova.catalog"), finalRaw);
   // Прямой вызов переноса также защищает редактируемый фильм.
-  vm.runInContext('moveFilm(11, "watched")', finalPage.context);
+  await vm.runInContext('moveFilm(11, "watched")', finalPage.context);
   assert.equal(finalPage.values.get("kinova.catalog"), finalRaw);
   // Перенос другого фильма сохраняет открытый черновик.
-  finalPage.nodes.watched.children[0].children[3].listeners.click();
+  await finalPage.nodes.watched.children[0].children[3].listeners.click();
   const editingCard = () => finalPage.nodes.watchlist.children.find((card) => card.dataset.filmId === 11);
   assert.equal(editingCard().children[6], finalForm);
   assert.equal(finalForm.children[5].value, "Черновик");
   const beforeEditRows = JSON.parse(finalPage.values.get("kinova.catalog")).films;
   finalForm.children[2].value = "10";
-  finalForm.listeners.submit({ preventDefault() {} });
+  await finalForm.listeners.submit({ preventDefault() {} });
   const afterEditRows = JSON.parse(finalPage.values.get("kinova.catalog")).films;
   assert.deepEqual(afterEditRows.map((film) => [film.id, film.status]), beforeEditRows.map((film) => [film.id, film.status]));
   assert.deepEqual(afterEditRows.find((film) => film.id === 12), beforeEditRows.find((film) => film.id === 12));
@@ -570,7 +587,7 @@ async function run() {
   localDraft.children[9].listeners.click();
   localNodes["catalog-query"].value = "матр";
   localSubmit();
-  localNodes.watchlist.children[1].children[3].listeners.click();
+  await localNodes.watchlist.children[1].children[3].listeners.click();
   assert.equal(visibleIds("watchlist").length, 0);
   assert.deepEqual(visibleIds("watched"), [101, 103]);
   assert.equal(localNodes["watchlist-count"].textContent, "Найдено: 0 из 1");
@@ -683,7 +700,7 @@ async function run() {
       const open = () => { currentCard().children[5].listeners.click(); return currentCard().children[6]; };
       let form = open();
       form.children[2].value = "9";
-      form.listeners.submit({ preventDefault() {} });
+      await form.listeners.submit({ preventDefault() {} });
       assert.equal(active, currentCard().children[5]);
       form = open();
       form.children[2].value = "7";
@@ -692,7 +709,7 @@ async function run() {
       assert.equal(currentCard().hidden, false);
       form = open();
       form.children[2].value = "7";
-      form.listeners.submit({ preventDefault() {} });
+      await form.listeners.submit({ preventDefault() {} });
       assert.equal(currentCard().hidden, true);
       assert.equal(active, pn["catalog-query"]);
       assert.equal(pn[list].children.filter((card) => !card.hidden).length, extra ? 1 : 0);
@@ -778,11 +795,11 @@ async function run() {
   assert.equal(minimumCard.children[6], minimumDraft);
   assert.equal(minimumDraft.children[5].value, "Не терять при смене фильтра");
   minimumDraft.children[2].value = "7";
-  minimumDraft.listeners.submit({ preventDefault() {} });
+  await minimumDraft.listeners.submit({ preventDefault() {} });
   assert.deepEqual(minimumIds("watchlist"), [402]);
   assert.equal(mn["watchlist-count"].textContent, "Найдено: 1 из 4");
   assert.equal(JSON.parse(minimumPage.values.get("kinova.catalog")).films.find((film) => film.id === 401).personalRating, 7);
-  mn.watchlist.children.find((card) => card.dataset.filmId === 402).children[3].listeners.click();
+  await mn.watchlist.children.find((card) => card.dataset.filmId === 402).children[3].listeners.click();
   assert.deepEqual(minimumIds("watchlist"), []);
   assert.deepEqual(minimumIds("watched"), [402, 412, 411]);
   const minimumReload = storagePage(minimumPage.values.get("kinova.catalog"));
@@ -926,23 +943,23 @@ async function run() {
   on["catalog-min-rating"].listeners.change();
   on["catalog-sort"].value = "title-asc";
   on["catalog-sort"].listeners.change();
-  vm.runInContext('addToCatalog({ id: 603, nameRu: "Тест В", year: 2005 }, "planned")', operations.context);
+  await vm.runInContext('addToCatalog({ id: 603, nameRu: "Тест В", year: 2005 }, "planned")', operations.context);
   assert.deepEqual(operationIds("watchlist"), [601]); // Новая запись ещё без личной оценки.
   assert.equal(on["watchlist-count"].textContent, "Найдено: 1 из 2");
   assertResults("1 из 2", "1 из 1");
-  on.watchlist.children.find((card) => card.dataset.filmId === 601).children[3].listeners.click();
+  await on.watchlist.children.find((card) => card.dataset.filmId === 601).children[3].listeners.click();
   assertResults("0 из 1", "2 из 2");
   assert.deepEqual(operationIds("watched"), [602, 601]);
   on.watched.children.find((card) => card.dataset.filmId === 601).children[5].listeners.click();
   let operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 601).children[6];
   operationsEditor.children[2].value = "7";
-  operationsEditor.listeners.submit({ preventDefault() {} });
+  await operationsEditor.listeners.submit({ preventDefault() {} });
   assert.deepEqual(operationIds("watched"), [602]);
   assertResults("0 из 1", "1 из 2");
   on.watched.children.find((card) => card.dataset.filmId === 602).children[5].listeners.click();
   operationsEditor = on.watched.children.find((card) => card.dataset.filmId === 602).children[6];
   operationsEditor.children[5].value = "Черновик до удаления и импорта";
-  vm.runInContext('deleteFilm(601)', operations.context);
+  await vm.runInContext('deleteFilm(601)', operations.context);
   assertResults("0 из 1", "1 из 1");
   assert.equal(on["catalog-undo-panel"].hidden, false);
   resetFilters(operations);
@@ -953,12 +970,12 @@ async function run() {
   on["catalog-min-rating"].listeners.change();
   on["catalog-sort"].value = "title-asc";
   on["catalog-sort"].listeners.change();
-  on["catalog-undo"].listeners.click();
+  await on["catalog-undo"].listeners.click();
   assert.deepEqual(operationIds("watched"), [602]); // Восстановлен с оценкой 7, потому скрыт.
   assert.equal(on.watched.children.find((card) => card.dataset.filmId === 602).children[6], operationsEditor);
   assert.equal(operationsEditor.children[5].value, "Черновик до удаления и импорта");
   assert.equal(on["catalog-import-choose"].disabled, true);
-  operationsEditor.listeners.submit({ preventDefault() {} }); // Существующая защита: импорт только после закрытия редактора.
+  await operationsEditor.listeners.submit({ preventDefault() {} }); // Существующая защита: импорт только после закрытия редактора.
   const operationImport = JSON.stringify({ version: 2, films: [
     { ...validFilm, id: 604, nameRu: "Тест Г", personalRating: 10 },
     { ...validFilm, id: 605, nameRu: "Другой", personalRating: 10 },
@@ -966,7 +983,7 @@ async function run() {
   on["catalog-query"].value = "Неотправленный текст";
   on["catalog-import-file"].files = [{ name: "step4.json", size: 500, text: async () => operationImport }];
   await on["catalog-import-file"].listeners.change();
-  on["catalog-import-confirm"].listeners.click();
+  await on["catalog-import-confirm"].listeners.click();
   assert.deepEqual(operationIds("watchlist"), [604]);
   assert.deepEqual(operationIds("watched"), [602]);
   assert.equal(on["catalog-query"].value, "Неотправленный текст");
@@ -1082,7 +1099,7 @@ async function run() {
   assert.equal(importPage.nodes["catalog-import-file"].value, "");
   assert.equal(importPage.nodes.watchlist.children[0].children[3].disabled, true);
   assert.equal(importPage.nodes.watchlist.children[0].children[5].disabled, true);
-  vm.runInContext('addToCatalog({ id: 99 }, "planned"); moveFilm(11, "watched"); openRatingEditor(11);', importPage.context);
+  await vm.runInContext('addToCatalog({ id: 99 }, "planned"); moveFilm(11, "watched"); openRatingEditor(11);', importPage.context);
   assert.equal(importPage.nodes.watchlist.children.length, 1);
   assert.equal(importPage.nodes.watched.children.length, 0);
   assert.equal(importPage.values.get("kinova.catalog"), previewRaw);
@@ -1145,14 +1162,14 @@ async function run() {
   await loadImport(confirmPage, importData);
   assert.equal(confirmPage.nodes["catalog-import-confirm"].disabled, false);
   confirmPage.failWrite(true);
-  confirmPage.nodes["catalog-import-confirm"].listeners.click();
+  await confirmPage.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(confirmPage.values.get("kinova.catalog"), confirmRaw);
   assert.equal(confirmPage.nodes.watchlist.children.length, 1);
   assert.equal(confirmPage.nodes["catalog-import-preview"].hidden, false);
   assert.equal(confirmPage.nodes["catalog-import-confirm"].disabled, false);
   const writesBeforeSuccess = confirmPage.writes();
   confirmPage.failWrite(false);
-  confirmPage.nodes["catalog-import-confirm"].listeners.click();
+  await confirmPage.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(confirmPage.writes(), writesBeforeSuccess + 1);
   const merged = JSON.parse(confirmPage.values.get("kinova.catalog"));
   assert.deepEqual(merged.films.map((film) => film.id), [11, 22]);
@@ -1168,12 +1185,12 @@ async function run() {
   assert.equal(confirmPage.nodes["catalog-title"].focused, true);
   assert.equal(confirmPage.nodes["catalog-import-status"].textContent, "Добавлено фильмов: 1. Уже были в каталоге: 1");
   const successfulWrites = confirmPage.writes();
-  confirmPage.nodes["catalog-import-confirm"].listeners.click();
+  await confirmPage.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(confirmPage.writes(), successfulWrites);
   await loadImport(confirmPage, importData);
   assert.equal(confirmPage.nodes["catalog-import-status"].textContent, "Новых фильмов нет");
   assert.equal(confirmPage.nodes["catalog-import-confirm"].disabled, true);
-  confirmPage.nodes["catalog-import-confirm"].listeners.click();
+  await confirmPage.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(confirmPage.writes(), successfulWrites);
   assert.equal(confirmPage.networkCalls(), 0);
   const mergedReloaded = storagePage(confirmPage.values.get("kinova.catalog"));
@@ -1183,7 +1200,7 @@ async function run() {
 
   const emptyTarget = storagePage(null);
   await loadImport(emptyTarget, JSON.stringify({ version: 1, films: [validFilm, { ...validFilm, id: 33 }] }));
-  emptyTarget.nodes["catalog-import-confirm"].listeners.click();
+  await emptyTarget.nodes["catalog-import-confirm"].listeners.click();
   const oldVersionImported = JSON.parse(emptyTarget.values.get("kinova.catalog"));
   assert.equal(oldVersionImported.version, 2);
   assert.deepEqual(emptyTarget.nodes.watchlist.children.map((card) => card.dataset.filmId), [33, 11]);
@@ -1194,13 +1211,98 @@ async function run() {
   await loadImport(changedTab, importData);
   const otherTabRaw = JSON.stringify({ version: 2, films: [{ ...validFilm, review: "Из другой вкладки" }] });
   changedTab.values.set("kinova.catalog", otherTabRaw);
-  changedTab.nodes["catalog-import-confirm"].listeners.click();
+  await changedTab.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(changedTab.values.get("kinova.catalog"), otherTabRaw);
   assert.equal(changedTab.writes(), 0);
   assert.equal(changedTab.nodes["catalog-import-preview"].hidden, true);
   assert(changedTab.nodes["storage-status"].textContent.includes("Перезагрузите страницу"));
   assert.equal(changedTab.nodes.watchlist.children[0].children[3].disabled, true);
   assert.equal(changedTab.nodes["catalog-export"].disabled, true);
+
+
+  // Два независимых документа используют одно хранилище и один менеджер блокировок.
+  const twoTabs = () => {
+    const shared = { values: new Map(), locks: createLockManager() };
+    return [storagePage(previewRaw, false, shared), storagePage(null, false, shared)];
+  };
+  const addFromTab = (page, id) => vm.runInContext(`addToCatalog({ id: ${id} }, "planned")`, page.context);
+  const assertConflict = (tab, savedRaw, previousWrites = 0) => {
+    assert.equal(tab.values.get("kinova.catalog"), savedRaw);
+    assert.equal(tab.writes(), previousWrites);
+    assert.match(tab.nodes["storage-status"].textContent, /Перезагрузите страницу/);
+    assert.equal(tab.nodes["storage-status"].focused, true);
+    assert.equal(tab.nodes["catalog-status"].textContent, "");
+  };
+  for (const action of ["add", "move", "rating", "review", "delete", "undo", "import-before", "import-preview"]) {
+    const [older, newer] = twoTabs();
+    let editor;
+    if (action === "rating" || action === "review") {
+      vm.runInContext("openRatingEditor(11)", older.context);
+      editor = older.nodes.watchlist.children[0].children[6];
+      if (action === "rating") editor.children[2].value = "9";
+      else editor.children[5].value = "Новый отзыв";
+    }
+    if (action === "undo") {
+      await vm.runInContext("deleteFilm(11)", older.context);
+      const shared = { values: older.values, locks: newer.context.navigator.locks };
+      await addFromTab(storagePage(null, false, shared), 303);
+    } else {
+      if (action === "import-preview") await loadImport(older, importData);
+      await addFromTab(newer, 303);
+    }
+    const raw = older.values.get("kinova.catalog");
+    const writes = older.writes();
+    assert(JSON.parse(raw).films.some((film) => film.id === 303));
+    if (action === "add") await addFromTab(older, 304);
+    if (action === "move") await vm.runInContext('moveFilm(11, "watched")', older.context);
+    if (editor) await editor.listeners.submit({ preventDefault() {} });
+    if (action === "delete") await vm.runInContext("deleteFilm(11)", older.context);
+    if (action === "undo") await older.nodes["catalog-undo"].listeners.click();
+    if (action === "import-before") await loadImport(older, importData);
+    if (action === "import-preview") await older.nodes["catalog-import-confirm"].listeners.click();
+    assertConflict(older, raw, writes);
+    if (action.startsWith("import")) assert.equal(older.nodes["catalog-import-preview"].hidden, true);
+    if (editor) assert.equal(older.nodes.watchlist.children[0].children[6], editor);
+  }
+
+  const [readingTab, writingTab] = twoTabs();
+  let finishFile;
+  const readingFile = new Promise((resolve) => { finishFile = resolve; });
+  readingTab.nodes["catalog-import-file"].files = [{ name: "copy.json", size: 500, text: () => readingFile }];
+  const readingInProgress = readingTab.nodes["catalog-import-file"].listeners.change();
+  await addFromTab(writingTab, 303);
+  const rawDuringRead = writingTab.values.get("kinova.catalog");
+  finishFile(importData);
+  await readingInProgress;
+  assertConflict(readingTab, rawDuringRead);
+  assert.equal(readingTab.nodes["catalog-import-preview"].hidden, true);
+
+  const [firstWriter, secondWriter] = twoTabs();
+  await Promise.all([addFromTab(firstWriter, 303), addFromTab(secondWriter, 304)]);
+  assert.equal(firstWriter.writes() + secondWriter.writes(), 1);
+  const rejectedWriter = firstWriter.writes() === 0 ? firstWriter : secondWriter;
+  assert.match(rejectedWriter.nodes["storage-status"].textContent, /Повторите действие|Перезагрузите страницу/);
+  const concurrentRaw = firstWriter.values.get("kinova.catalog");
+  await addFromTab(rejectedWriter, 305);
+  assertConflict(rejectedWriter, concurrentRaw);
+
+  const readError = storagePage(previewRaw);
+  readError.failRead(true);
+  await addFromTab(readError, 303);
+  assert.equal(readError.writes(), 0);
+  assert.equal(readError.values.get("kinova.catalog"), previewRaw);
+  assert.match(readError.nodes["storage-status"].textContent, /Не удалось проверить хранилище/);
+  readError.failRead(false);
+  await addFromTab(readError, 303);
+  assert.equal(readError.writes(), 1);
+
+  for (const locks of [{}, { async request() { throw new Error("denied"); } }]) {
+    const unavailable = storagePage(previewRaw, false, { locks });
+    await addFromTab(unavailable, 303);
+    assert.equal(unavailable.writes(), 0);
+    assert.equal(unavailable.values.get("kinova.catalog"), previewRaw);
+    assert.match(unavailable.nodes["storage-status"].textContent, /Безопасное сохранение недоступно|Не удалось начать безопасное сохранение/);
+  }
 
   // Полный перенос именно сформированного экспорта в независимый каталог.
   const transfer = storagePage(null);
@@ -1211,7 +1313,7 @@ async function run() {
   const callsBeforeTransfer = transfer.networkCalls();
   await loadImport(transfer, exportedJson);
   assert.equal(transfer.writes(), 0);
-  transfer.nodes["catalog-import-confirm"].listeners.click();
+  await transfer.nodes["catalog-import-confirm"].listeners.click();
   const transferredRaw = transfer.values.get("kinova.catalog");
   assert.deepEqual(JSON.parse(transferredRaw), downloaded);
   assert.equal(transfer.writes(), 1);
@@ -1225,7 +1327,7 @@ async function run() {
   assert.equal(reopenedTransfer.nodes.watched.children[0].children[6].textContent, "Мой отзыв: Вторая запись");
   await loadImport(reopenedTransfer, exportedJson);
   assert.equal(reopenedTransfer.nodes["catalog-import-confirm"].disabled, true);
-  reopenedTransfer.nodes["catalog-import-confirm"].listeners.click();
+  await reopenedTransfer.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(reopenedTransfer.writes(), 0);
   assert.equal(reopenedTransfer.values.get("kinova.catalog"), transferredRaw);
   assert.equal(reopenedTransfer.values.get("unrelated"), "keep");
@@ -1240,8 +1342,8 @@ async function run() {
   const deleteButton = (page, list, id) => page.nodes[list].children.find((card) => card.dataset.filmId === id).children.find((child) => child.dataset?.action === "delete");
   const idsIn = (page, list) => page.nodes[list].children.map((card) => card.dataset.filmId);
   const middleDelete = deleteButton(deletionPage, "watchlist", 202).listeners.click;
-  middleDelete();
-  middleDelete();
+  await middleDelete();
+  await middleDelete();
   assert.deepEqual(idsIn(deletionPage, "watchlist"), [203, 201]);
   assert.equal(deletionPage.nodes["watchlist-count"].textContent, "2");
   assert.equal(deletionPage.nodes["catalog-undo-panel"].hidden, false);
@@ -1253,42 +1355,42 @@ async function run() {
   assert.deepEqual(idsIn(deletionReload, "watchlist"), [203, 201]);
   assert.equal(deletionReload.nodes["catalog-undo-panel"].hidden, true);
   deletionPage.failWrite(true);
-  deletionPage.nodes["catalog-undo"].listeners.click();
+  await deletionPage.nodes["catalog-undo"].listeners.click();
   assert.equal(deletionPage.values.get("kinova.catalog"), afterDeletionRaw);
   assert.deepEqual(idsIn(deletionPage, "watchlist"), [203, 201]);
   assert.equal(deletionPage.nodes["catalog-undo-panel"].hidden, false);
   assert(deletionPage.nodes["catalog-delete-status"].textContent.startsWith("Не удалось отменить удаление"));
   deletionPage.failWrite(false);
-  deletionPage.nodes["catalog-undo"].listeners.click();
+  await deletionPage.nodes["catalog-undo"].listeners.click();
   assert.deepEqual(idsIn(deletionPage, "watchlist"), [203, 202, 201]);
   assert.equal(deleteButton(deletionPage, "watchlist", 202).focused, true);
   const restoredDeleted = JSON.parse(deletionPage.values.get("kinova.catalog")).films.find((film) => film.id === 202);
   assert.equal(restoredDeleted.personalRating, 9);
   assert.equal(restoredDeleted.review, "Вернуть отзыв");
   const writesAfterUndo = deletionPage.writes();
-  deletionPage.nodes["catalog-undo"].listeners.click();
+  await deletionPage.nodes["catalog-undo"].listeners.click();
   assert.equal(deletionPage.writes(), writesAfterUndo);
   const savedBeforeFailedDeletion = deletionPage.values.get("kinova.catalog");
   deletionPage.failWrite(true);
-  deleteButton(deletionPage, "watchlist", 201).listeners.click();
+  await deleteButton(deletionPage, "watchlist", 201).listeners.click();
   assert.equal(deletionPage.values.get("kinova.catalog"), savedBeforeFailedDeletion);
   assert.deepEqual(idsIn(deletionPage, "watchlist"), [203, 202, 201]);
   assert(deletionPage.nodes["catalog-delete-status"].textContent.startsWith("Не удалось удалить фильм"));
   deletionPage.failWrite(false);
-  deleteButton(deletionPage, "watched", 204).listeners.click();
+  await deleteButton(deletionPage, "watched", 204).listeners.click();
   assert.equal(deletionPage.nodes.watched.children.length, 0);
   assert.equal(deletionPage.nodes["watched-empty"].hidden, false);
-  deletionPage.nodes["catalog-undo"].listeners.click();
+  await deletionPage.nodes["catalog-undo"].listeners.click();
   assert.equal(deletionPage.nodes.watched.children[0].children[4].textContent, "Моя оценка: 10 из 10");
   assert.equal(deletionPage.nodes.watched.children[0].children[6].textContent, "Мой отзыв: Просмотрен");
-  deleteButton(deletionPage, "watchlist", 201).listeners.click();
+  await deleteButton(deletionPage, "watchlist", 201).listeners.click();
   assert.deepEqual(idsIn(deletionPage, "watchlist"), [203, 202]);
   assert.equal(deletionPage.networkCalls(), 0);
   assert.equal(deletionPage.values.get("unrelated"), "keep");
   const conflictingRaw = JSON.stringify({ version: 2, films: [{ ...validFilm, review: "Другая вкладка" }] });
   deletionPage.values.set("kinova.catalog", conflictingRaw);
   const beforeConflict = deletionPage.writes();
-  deletionPage.nodes["catalog-undo"].listeners.click();
+  await deletionPage.nodes["catalog-undo"].listeners.click();
   assert.equal(deletionPage.writes(), beforeConflict);
   assert.equal(deletionPage.values.get("kinova.catalog"), conflictingRaw);
   assert.equal(deletionPage.nodes["catalog-undo-panel"].hidden, true);
@@ -1296,7 +1398,7 @@ async function run() {
   assert.equal(deleteButton(deletionPage, "watchlist", 203).disabled, true);
   const beforeDeleteConflict = storagePage(JSON.stringify({ version: 2, films: deletionRows }));
   beforeDeleteConflict.values.set("kinova.catalog", conflictingRaw);
-  deleteButton(beforeDeleteConflict, "watchlist", 201).listeners.click();
+  await deleteButton(beforeDeleteConflict, "watchlist", 201).listeners.click();
   assert.equal(beforeDeleteConflict.writes(), 0);
   assert.equal(beforeDeleteConflict.values.get("kinova.catalog"), conflictingRaw);
 
@@ -1307,7 +1409,7 @@ async function run() {
     assert.equal(page.nodes["catalog-undo"].disabled, false);
   };
   const searchAfterDelete = compatibilityPage();
-  deleteForCompatibility(searchAfterDelete);
+  await deleteForCompatibility(searchAfterDelete);
   searchAfterDelete.nodes["catalog-query"].value = "Средний";
   searchAfterDelete.nodes["catalog-search-form"].listeners.submit({ preventDefault() {} });
   assert.equal(searchAfterDelete.nodes["watchlist-count"].textContent, "Найдено: 0 из 2");
@@ -1319,7 +1421,7 @@ async function run() {
   searchAfterDelete.nodes.query.value = "фильм";
   await searchAfterDelete.nodes["search-form"].listeners.submit({ preventDefault() {} });
   assertUndoAvailable(searchAfterDelete);
-  searchAfterDelete.nodes["catalog-undo"].listeners.click();
+  await searchAfterDelete.nodes["catalog-undo"].listeners.click();
   assert.equal(searchAfterDelete.nodes["watchlist-count"].textContent, "Найдено: 1 из 3");
   assert.equal(searchAfterDelete.nodes["catalog-query"].value, "Средний");
 
@@ -1329,17 +1431,17 @@ async function run() {
   const untouchedDraft = editedCard().children[6];
   untouchedDraft.children[5].value = "Не терять черновик";
   assert.equal(deleteButton(draftDuringDeletion, "watchlist", 201).disabled, true);
-  vm.runInContext('deleteFilm(201)', draftDuringDeletion.context);
+  await vm.runInContext('deleteFilm(201)', draftDuringDeletion.context);
   assert.equal(draftDuringDeletion.writes(), 0);
-  deleteForCompatibility(draftDuringDeletion);
+  await deleteForCompatibility(draftDuringDeletion);
   assert.equal(editedCard().children[6], untouchedDraft);
   assert.equal(untouchedDraft.children[5].value, "Не терять черновик");
-  draftDuringDeletion.nodes["catalog-undo"].listeners.click();
+  await draftDuringDeletion.nodes["catalog-undo"].listeners.click();
   assert.equal(editedCard().children[6], untouchedDraft);
   assert.equal(untouchedDraft.children[5].value, "Не терять черновик");
 
   const editAfterDeletion = compatibilityPage();
-  deleteForCompatibility(editAfterDeletion);
+  await deleteForCompatibility(editAfterDeletion);
   editAfterDeletion.nodes.watchlist.children[0].children[5].listeners.click();
   let editWithUndo = editAfterDeletion.nodes.watchlist.children[0].children[6];
   editWithUndo.children[9].listeners.click();
@@ -1348,53 +1450,53 @@ async function run() {
   editWithUndo = editAfterDeletion.nodes.watchlist.children[0].children[6];
   editWithUndo.children[2].value = "10";
   editAfterDeletion.failWrite(true);
-  editWithUndo.listeners.submit({ preventDefault() {} });
+  await editWithUndo.listeners.submit({ preventDefault() {} });
   assertUndoAvailable(editAfterDeletion);
   editAfterDeletion.failWrite(false);
-  editWithUndo.listeners.submit({ preventDefault() {} });
+  await editWithUndo.listeners.submit({ preventDefault() {} });
   assert.equal(editAfterDeletion.nodes["catalog-undo-panel"].hidden, true);
 
   for (const action of ['addToCatalog({ id: 999, nameRu: "Новый" }, "planned")', 'moveFilm(201, "watched")', 'addToCatalog({ id: 202, nameRu: "Добавлен заново" }, "planned")']) {
     const page = compatibilityPage();
-    deleteForCompatibility(page);
-    vm.runInContext(action, page.context);
+    await deleteForCompatibility(page);
+    await vm.runInContext(action, page.context);
     assert.equal(page.nodes["catalog-undo-panel"].hidden, true);
     const newRaw = page.values.get("kinova.catalog");
-    page.nodes["catalog-undo"].listeners.click();
+    await page.nodes["catalog-undo"].listeners.click();
     assert.equal(page.values.get("kinova.catalog"), newRaw);
     const readded = JSON.parse(newRaw).films.find((film) => film.id === 202);
     if (readded) { assert.equal(readded.personalRating, null); assert.equal(readded.review, ""); }
   }
   const twoDeletions = compatibilityPage();
-  deleteForCompatibility(twoDeletions, 201);
-  deleteForCompatibility(twoDeletions, 202);
-  twoDeletions.nodes["catalog-undo"].listeners.click();
+  await deleteForCompatibility(twoDeletions, 201);
+  await deleteForCompatibility(twoDeletions, 202);
+  await twoDeletions.nodes["catalog-undo"].listeners.click();
   assert.deepEqual(idsIn(twoDeletions, "watchlist"), [203, 202]);
 
   const importWithUndo = compatibilityPage();
-  deleteForCompatibility(importWithUndo);
+  await deleteForCompatibility(importWithUndo);
   await loadImport(importWithUndo, importData);
   assert.equal(importWithUndo.nodes["catalog-undo"].disabled, true);
   const previewBeforeUndoClick = importWithUndo.values.get("kinova.catalog");
   assert.equal(deleteButton(importWithUndo, "watchlist", 201).disabled, true);
-  vm.runInContext('deleteFilm(201)', importWithUndo.context);
+  await vm.runInContext('deleteFilm(201)', importWithUndo.context);
   assert.equal(importWithUndo.values.get("kinova.catalog"), previewBeforeUndoClick);
-  importWithUndo.nodes["catalog-undo"].listeners.click();
+  await importWithUndo.nodes["catalog-undo"].listeners.click();
   assert.equal(importWithUndo.values.get("kinova.catalog"), previewBeforeUndoClick);
   importWithUndo.nodes["catalog-import-cancel"].listeners.click();
   assertUndoAvailable(importWithUndo);
   await loadImport(importWithUndo, importData);
   importWithUndo.failWrite(true);
-  importWithUndo.nodes["catalog-import-confirm"].listeners.click();
+  await importWithUndo.nodes["catalog-import-confirm"].listeners.click();
   importWithUndo.nodes["catalog-import-cancel"].listeners.click();
   assertUndoAvailable(importWithUndo);
   importWithUndo.failWrite(false);
   await loadImport(importWithUndo, importData);
-  importWithUndo.nodes["catalog-import-confirm"].listeners.click();
+  await importWithUndo.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(importWithUndo.nodes["catalog-undo-panel"].hidden, true);
 
   const exportWithUndo = compatibilityPage();
-  deleteForCompatibility(exportWithUndo);
+  await deleteForCompatibility(exportWithUndo);
   exportWithUndo.context.Blob = Blob;
   exportWithUndo.context.URL = mockURL;
   exportWithUndo.context.setTimeout = (callback) => cleanup.push(callback);
@@ -1411,9 +1513,9 @@ async function run() {
   externalStatusDeletion.nodes.query.value = "Средний";
   await externalStatusDeletion.nodes["search-form"].listeners.submit({ preventDefault() {} });
   const callsBeforeDeleting = externalStatusDeletion.networkCalls();
-  deleteForCompatibility(externalStatusDeletion);
+  await deleteForCompatibility(externalStatusDeletion);
   assert.equal(externalStatusDeletion.nodes.results.children[0].children[3].textContent, "Хочу посмотреть");
-  externalStatusDeletion.nodes["catalog-undo"].listeners.click();
+  await externalStatusDeletion.nodes["catalog-undo"].listeners.click();
   assert.equal(externalStatusDeletion.nodes.results.children[0].children[3].textContent, "В списке „Хочу посмотреть“");
   assert.equal(externalStatusDeletion.networkCalls(), callsBeforeDeleting);
 
@@ -1422,7 +1524,7 @@ async function run() {
     const row = { ...validFilm, id: 301, nameRu: "Последний фильм", status: state, personalRating: 9, review: "Сохранить полностью" };
     const page = storagePage(JSON.stringify({ version: 2, films: [row] }));
     const list = state === "planned" ? "watchlist" : "watched";
-    deleteButton(page, list, 301).listeners.click();
+    await deleteButton(page, list, 301).listeners.click();
     assert.equal(page.nodes.watchlist.children.length + page.nodes.watched.children.length, 0);
     assert.equal(page.nodes[`${list}-count`].textContent, "0");
     assert.equal(page.nodes[`${list}-empty`].hidden, false);
@@ -1435,7 +1537,7 @@ async function run() {
     cleanup.shift()();
     assert.equal(JSON.parse(await blobs[blobs.length - 1].text()).films.length, 0);
     assertUndoAvailable(page);
-    page.nodes["catalog-undo"].listeners.click();
+    await page.nodes["catalog-undo"].listeners.click();
     const restoredRaw = page.values.get("kinova.catalog");
     assert.deepEqual(JSON.parse(restoredRaw).films, [row]);
     const reopened = storagePage(restoredRaw);
@@ -1446,12 +1548,12 @@ async function run() {
     assert.equal(page.networkCalls(), 0);
   }
   const failedSecondDelete = compatibilityPage();
-  deleteForCompatibility(failedSecondDelete, 201);
+  await deleteForCompatibility(failedSecondDelete, 201);
   failedSecondDelete.failWrite(true);
-  deleteForCompatibility(failedSecondDelete, 202);
+  await deleteForCompatibility(failedSecondDelete, 202);
   assertUndoAvailable(failedSecondDelete);
   failedSecondDelete.failWrite(false);
-  failedSecondDelete.nodes["catalog-undo"].listeners.click();
+  await failedSecondDelete.nodes["catalog-undo"].listeners.click();
   assert.deepEqual(idsIn(failedSecondDelete, "watchlist"), [203, 202, 201]);
 
   // Подборка и обычный поиск используют один каталог, даже при повторном показе из кеша.
@@ -1463,34 +1565,34 @@ async function run() {
   linkedDiscovery.nodes.query.value = "Проверка";
   await linkedDiscovery.nodes["search-form"].listeners.submit({ preventDefault() {} });
   const staleAdd = linkedCard().children[3];
-  staleAdd.listeners.click();
+  await staleAdd.listeners.click();
   assert.equal(linkedCard().children[3].textContent, "В списке „Хочу посмотреть“");
   assert.equal(linkedCard().children[3].focused, true);
   assert.equal(linkedDiscovery.nodes.results.children[0].children[3].textContent, "В списке „Хочу посмотреть“");
   const linkedWrites = linkedDiscovery.writes();
-  staleAdd.listeners.click();
+  await staleAdd.listeners.click();
   assert.equal(linkedDiscovery.writes(), linkedWrites);
-  vm.runInContext('moveFilm(90, "watched")', linkedDiscovery.context);
+  await vm.runInContext('moveFilm(90, "watched")', linkedDiscovery.context);
   assert.equal(linkedCard().children[3].textContent, "В списке „Просмотрено“");
-  vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
+  await vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
   assert.equal(linkedCard().children.length, 5);
   linkedDiscovery.failWrite(true);
-  linkedCard().children[4].listeners.click();
+  await linkedCard().children[4].listeners.click();
   assert.equal(linkedDiscovery.nodes["catalog-undo-panel"].hidden, false);
   assert.equal(linkedCard().children.length, 5);
   linkedDiscovery.failWrite(false);
-  linkedDiscovery.nodes["catalog-undo"].listeners.click();
+  await linkedDiscovery.nodes["catalog-undo"].listeners.click();
   assert.equal(linkedCard().children[3].textContent, "В списке „Просмотрено“");
   await showLinked();
   assert.equal(linkedDiscovery.networkCalls(), 2);
   assert.equal(linkedCard().children[3].textContent, "В списке „Просмотрено“");
-  vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
+  await vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
   await loadImport(linkedDiscovery, JSON.stringify({ version: 2, films: [{ ...validFilm, id: 90, status: "watched" }] }));
   assert.equal(linkedCard().children[3].disabled, true);
-  linkedDiscovery.nodes["catalog-import-confirm"].listeners.click();
+  await linkedDiscovery.nodes["catalog-import-confirm"].listeners.click();
   assert.equal(linkedCard().children[3].textContent, "В списке „Просмотрено“");
-  vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
-  linkedCard().children[3].listeners.click();
+  await vm.runInContext('deleteFilm(90)', linkedDiscovery.context);
+  await linkedCard().children[3].listeners.click();
   assert.equal(linkedDiscovery.nodes["catalog-undo-panel"].hidden, true);
   assert.equal(JSON.parse(linkedDiscovery.values.get("kinova.catalog")).films.length, 1);
   const linkedReload = storagePage(linkedDiscovery.values.get("kinova.catalog"));
@@ -1502,7 +1604,7 @@ async function run() {
   discoveryDraft.children[5].value = "Несохранённый отзыв";
   draftDiscovery.nodes["discover-kind"].value = "popular";
   await draftDiscovery.nodes["discover-form"].listeners.submit({ preventDefault() {} });
-  draftDiscovery.nodes["discover-results"].children[0].children[3].listeners.click();
+  await draftDiscovery.nodes["discover-results"].children[0].children[3].listeners.click();
   assert.equal(draftDiscovery.nodes.watchlist.children.find((card) => card.dataset.filmId === 11).children[6], discoveryDraft);
   assert.equal(discoveryDraft.children[5].value, "Несохранённый отзыв");
 
@@ -1510,7 +1612,7 @@ async function run() {
   premiereCatalog.nodes["discover-kind"].value = "premieres";
   premiereCatalog.respond(async () => ({ ok: true, json: async () => ({ films: [{ ...validFilm, id: 91, status: undefined, rating: null, premiereRu: "2026-11-12" }] }) }));
   await premiereCatalog.nodes["discover-form"].listeners.submit({ preventDefault() {} });
-  premiereCatalog.nodes["discover-results"].children[0].children[5].listeners.click();
+  await premiereCatalog.nodes["discover-results"].children[0].children[5].listeners.click();
   const savedPremiere = JSON.parse(premiereCatalog.values.get("kinova.catalog")).films[0];
   assert.equal(savedPremiere.status, "watched");
   assert.equal(savedPremiere.rating, null);

@@ -40,6 +40,7 @@ let catalog = new Map();
 const storageKey = "kinova.catalog";
 let catalogLocked = false;
 let knownCatalogRaw = null;
+let catalogWriteLockHeld = false;
 let lastDeletion = null;
 const deleteStatus = document.querySelector("#catalog-delete-status");
 const undoPanel = document.querySelector("#catalog-undo-panel");
@@ -272,30 +273,11 @@ importChoose.addEventListener("click", () => {
   if (!importChoose.disabled) importFile.click();
 });
 
-importConfirm.addEventListener("click", () => {
+importConfirm.addEventListener("click", () => withCatalogWrite(() => {
   if (catalogLocked || importReading || !pendingImport || ratingEditor) return;
   const preview = pendingImport;
   if (preview.films.size === preview.existing) return;
-  let currentRaw;
-  try {
-    currentRaw = localStorage.getItem(storageKey);
-  } catch {
-    importStatus.textContent = "Не удалось проверить хранилище. Проверьте доступ и повторите импорт или отмените его.";
-    return;
-  }
-  if (currentRaw !== preview.rawSnapshot) {
-    // В памяти страницы старая версия: блокируем дальнейшую запись до перезагрузки.
-    catalogLocked = true;
-    exportButton.disabled = true;
-    pendingImport = null;
-    importPreview.hidden = true;
-    storageStatus.textContent = "Каталог изменился в другой вкладке. Перезагрузите страницу перед импортом. Данные не перезаписаны.";
-    importStatus.textContent = "Импорт не выполнен. Перезагрузите страницу.";
-    refreshImportState();
-    importStatus.tabIndex = -1;
-    importStatus.focus();
-    return;
-  }
+  if (!checkCatalogStorage()) return;
   const next = new Map(catalog);
   let added = 0;
   for (const [id, film] of preview.films) {
@@ -307,8 +289,10 @@ importConfirm.addEventListener("click", () => {
   // Запись синхронна: временно снимаем блокировку предварительного результата.
   pendingImport = null;
   if (!saveCatalog(next)) {
-    pendingImport = preview;
-    refreshImportState();
+    if (!catalogLocked) {
+      pendingImport = preview;
+      refreshImportState();
+    }
     return;
   }
   importSequence++;
@@ -318,7 +302,7 @@ importConfirm.addEventListener("click", () => {
   importStatus.textContent = `Добавлено фильмов: ${added}. Уже были в каталоге: ${preview.existing}`;
   refreshImportState();
   document.querySelector("#catalog-title").focus();
-});
+}));
 
 document.querySelector("#catalog-import-cancel").addEventListener("click", () => {
   importSequence++;
@@ -335,6 +319,7 @@ importFile.addEventListener("change", async () => {
   const file = importFile.files?.[0];
   importFile.value = ""; // Повторный выбор того же файла должен вызвать change.
   if (!file || catalogLocked || ratingEditor || importReading) return;
+  if (!checkCatalogStorage()) return;
   const sequence = ++importSequence;
   pendingImport = null;
   importPreview.hidden = true;
@@ -347,9 +332,7 @@ importFile.addEventListener("change", async () => {
   importStatus.textContent = "Проверяем файл…";
   refreshImportState();
   let raw;
-  let rawSnapshot;
   try {
-    rawSnapshot = localStorage.getItem(storageKey);
     raw = await file.text();
   } catch {
     if (sequence !== importSequence) return;
@@ -359,6 +342,12 @@ importFile.addEventListener("change", async () => {
     return;
   }
   if (sequence !== importSequence) return;
+  if (!checkCatalogStorage()) {
+    importReading = false;
+    importStatus.textContent = "Импорт не выполнен. Проверьте сообщение о хранилище.";
+    refreshImportState();
+    return;
+  }
   try {
     const data = JSON.parse(raw.replace(/^\uFEFF/, ""));
     if (!data || ![1, 2].includes(data.version) || !Array.isArray(data.films)) throw new Error("Invalid import");
@@ -370,7 +359,7 @@ importFile.addEventListener("change", async () => {
       else films.set(film.id, film);
     }
     const existing = Array.from(films.keys()).filter((id) => catalog.has(id)).length;
-    pendingImport = { films, existing, duplicates, rawSnapshot };
+    pendingImport = { films, existing, duplicates };
     document.querySelector("#catalog-import-name").textContent = `Файл: ${file.name}`;
     document.querySelector("#catalog-import-summary").textContent = `Уникальных фильмов: ${films.size}. Добавится: ${films.size - existing}. Уже есть: ${existing}. Повторов в файле пропущено: ${duplicates}.`;
     importStatus.textContent = films.size === existing ? "Новых фильмов нет" : "Файл проверен. Каталог пока не изменён.";
@@ -572,8 +561,31 @@ function restoreCatalog() {
   }
 }
 
+// Выполняет проверку, запись и обновление страницы под общей блокировкой вкладок.
+async function withCatalogWrite(change) {
+  if (catalogLocked) return;
+  if (!globalThis.navigator?.locks?.request) {
+    storageStatus.textContent = "Безопасное сохранение недоступно. Откройте сайт по HTTPS в современном браузере. Каталог не изменён.";
+    return;
+  }
+  try {
+    return await navigator.locks.request("kinova.catalog.write", { mode: "exclusive", ifAvailable: true }, (lock) => {
+      if (!lock) {
+        storageStatus.textContent = "Каталог сейчас сохраняется в другой вкладке. Повторите действие.";
+        return;
+      }
+      catalogWriteLockHeld = true;
+      try { return change(); }
+      finally { catalogWriteLockHeld = false; }
+    });
+  } catch {
+    storageStatus.textContent = "Не удалось начать безопасное сохранение. Проверьте доступ к хранилищу и попробуйте снова";
+  }
+}
+
+// Сохраняет каталог только при совпадении версии и удержании блокировки вкладок.
 function saveCatalog(next) {
-  if (catalogChangesBlocked()) return false;
+  if (!catalogWriteLockHeld || catalogChangesBlocked() || !checkCatalogStorage()) return false;
   try {
     const serialized = JSON.stringify({ version: 2, films: Array.from(next.values()).map(normalizeFilm) });
     localStorage.setItem(storageKey, serialized);
@@ -597,46 +609,56 @@ function renderUndo() {
   undoButton.disabled = catalogChangesBlocked() || lastDeletion === null;
 }
 
-function checkDeletionStorage() {
+// Проверяет актуальность каталога и останавливает устаревшую вкладку.
+function checkCatalogStorage() {
   try {
     if (localStorage.getItem(storageKey) === knownCatalogRaw) return true;
   } catch {
-    deleteStatus.textContent = "Не удалось проверить хранилище. Проверьте доступ и попробуйте снова";
+    storageStatus.textContent = "Не удалось проверить хранилище. Проверьте доступ и попробуйте снова";
     return false;
   }
   catalogLocked = true;
   exportButton.disabled = true;
+  if (pendingImport) importStatus.textContent = "Импорт не выполнен. Перезагрузите страницу.";
+  pendingImport = null;
+  importPreview.hidden = true;
   lastDeletion = null;
+  catalogStatus.textContent = "";
+  deleteStatus.textContent = "";
   storageStatus.textContent = "Каталог изменился в другой вкладке. Перезагрузите страницу. Данные не перезаписаны";
   refreshImportState();
+  renderDiscovery();
+  storageStatus.tabIndex = -1;
+  storageStatus.focus();
   return false;
 }
 
+// Удаляет фильм и сохраняет возможность отмены.
 function deleteFilm(id) {
-  if (catalogChangesBlocked() || ratingEditor?.id === id || !catalog.has(id)) return;
-  if (!checkDeletionStorage()) return;
-  const film = catalog.get(id);
-  const before = new Map(catalog);
-  const next = new Map(catalog);
-  next.delete(id);
-  if (!saveCatalog(next)) {
-    deleteStatus.textContent = "Не удалось удалить фильм. Проверьте доступ к хранилищу и попробуйте снова";
-    return;
-  }
-  lastDeletion = { id, before };
-  renderCatalog();
-  renderSearch();
-  catalogStatus.textContent = "";
-  deleteStatus.textContent = `Фильм „${film.nameRu || film.nameOriginal || "Без названия"}“ удалён`;
-  undoButton.focus();
+  return withCatalogWrite(() => {
+    if (catalogChangesBlocked() || ratingEditor?.id === id || !catalog.has(id)) return;
+    const film = catalog.get(id);
+    const before = new Map(catalog);
+    const next = new Map(catalog);
+    next.delete(id);
+    if (!saveCatalog(next)) {
+      if (!catalogLocked) deleteStatus.textContent = "Не удалось удалить фильм. Проверьте доступ к хранилищу и попробуйте снова";
+      return;
+    }
+    lastDeletion = { id, before };
+    renderCatalog();
+    renderSearch();
+    catalogStatus.textContent = "";
+    deleteStatus.textContent = `Фильм „${film.nameRu || film.nameOriginal || "Без названия"}“ удалён`;
+    undoButton.focus();
+  });
 }
 
-undoButton.addEventListener("click", () => {
+undoButton.addEventListener("click", () => withCatalogWrite(() => {
   if (catalogChangesBlocked() || !lastDeletion) return;
-  if (!checkDeletionStorage()) return;
   const deletion = lastDeletion;
   if (!saveCatalog(new Map(deletion.before))) {
-    deleteStatus.textContent = "Не удалось отменить удаление. Проверьте доступ к хранилищу и попробуйте снова";
+    if (!catalogLocked) deleteStatus.textContent = "Не удалось отменить удаление. Проверьте доступ к хранилищу и попробуйте снова";
     return;
   }
   renderCatalog();
@@ -649,7 +671,7 @@ undoButton.addEventListener("click", () => {
   const remove = card && !card.hidden ? Array.from(card.children).find((item) => item.dataset?.action === "delete") : null;
   if (remove) remove.focus();
   else document.querySelector("#catalog-title").focus();
-});
+}));
 
 function exportCatalog() {
   if (catalogLocked) return;
@@ -813,29 +835,31 @@ function openRatingEditor(id) {
   editorForm.append(note, label, select, validation, reviewLabel, reviewInput, reviewCount, reviewError, save, cancel);
   editorForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (catalogLocked || ratingEditor?.form !== editorForm) return;
-    if (!/^(?:[1-9]|10)?$/.test(select.value)) {
-      validation.textContent = "Выберите целую оценку от 1 до 10 или „Не указана“";
-      select.setAttribute("aria-invalid", "true");
-      select.focus();
-      return;
-    }
-    validation.textContent = "";
-    select.removeAttribute("aria-invalid");
-    const review = reviewInput.value.trim();
-    if (Array.from(review).length > 500) {
-      reviewError.textContent = "Отзыв должен быть не длиннее 500 символов";
-      reviewInput.setAttribute("aria-invalid", "true");
-      reviewInput.focus();
-      return;
-    }
-    reviewError.textContent = "";
-    reviewInput.removeAttribute("aria-invalid");
-    const next = new Map(catalog);
-    next.set(id, { ...catalog.get(id), personalRating: select.value === "" ? null : Number(select.value), review });
-    if (!saveCatalog(next)) return;
-    closeRatingEditor(id);
-    catalogStatus.textContent = "Оценка и отзыв сохранены";
+    return withCatalogWrite(() => {
+      if (catalogLocked || ratingEditor?.form !== editorForm) return;
+      if (!/^(?:[1-9]|10)?$/.test(select.value)) {
+        validation.textContent = "Выберите целую оценку от 1 до 10 или „Не указана“";
+        select.setAttribute("aria-invalid", "true");
+        select.focus();
+        return;
+      }
+      validation.textContent = "";
+      select.removeAttribute("aria-invalid");
+      const review = reviewInput.value.trim();
+      if (Array.from(review).length > 500) {
+        reviewError.textContent = "Отзыв должен быть не длиннее 500 символов";
+        reviewInput.setAttribute("aria-invalid", "true");
+        reviewInput.focus();
+        return;
+      }
+      reviewError.textContent = "";
+      reviewInput.removeAttribute("aria-invalid");
+      const next = new Map(catalog);
+      next.set(id, { ...catalog.get(id), personalRating: select.value === "" ? null : Number(select.value), review });
+      if (!saveCatalog(next)) return;
+      closeRatingEditor(id);
+      catalogStatus.textContent = "Оценка и отзыв сохранены";
+    });
   });
   ratingEditor = { id, form: editorForm, select };
   renderCatalog();
@@ -853,34 +877,40 @@ function renderSearch(focusId) {
   focusTarget?.focus();
 }
 
+// Добавляет фильм в выбранный список.
 function addToCatalog(film, target, source = "search") {
-  if (catalogChangesBlocked()) return;
-  if (!Number.isSafeInteger(film.id) || film.id <= 0 || catalog.has(film.id)) return;
-  const list = catalogLists.find((item) => item.status === target);
-  if (!list) return;
-  const next = new Map(catalog);
-  // Дата премьеры остаётся в подборке, формат личного каталога не расширяем.
-  next.set(film.id, normalizeFilm({ ...film, status: target }));
-  if (!saveCatalog(next)) return;
-  renderCatalog();
-  renderSearch(source === "search" ? film.id : undefined);
-  if (source === "discover") renderDiscovery(film.id);
-  catalogStatus.textContent = `Фильм добавлен в „${list.title}“`;
+  return withCatalogWrite(() => {
+    if (catalogChangesBlocked()) return;
+    if (!Number.isSafeInteger(film.id) || film.id <= 0 || catalog.has(film.id)) return;
+    const list = catalogLists.find((item) => item.status === target);
+    if (!list) return;
+    const next = new Map(catalog);
+    // Дата премьеры остаётся в подборке, формат личного каталога не расширяем.
+    next.set(film.id, normalizeFilm({ ...film, status: target }));
+    if (!saveCatalog(next)) return;
+    renderCatalog();
+    renderSearch(source === "search" ? film.id : undefined);
+    if (source === "discover") renderDiscovery(film.id);
+    catalogStatus.textContent = `Фильм добавлен в „${list.title}“`;
+  });
 }
 
+// Переносит фильм в другой список.
 function moveFilm(id, target) {
-  if (catalogChangesBlocked() || ratingEditor?.id === id) return;
-  const film = catalog.get(id);
-  const list = catalogLists.find((item) => item.status === target);
-  if (!film || !list || film.status === target) return;
-  // Повторная вставка ставит перенесённую запись в начало нового списка.
-  const next = new Map(catalog);
-  next.delete(id);
-  next.set(id, { ...film, status: target });
-  if (!saveCatalog(next)) return;
-  renderSearch();
-  renderCatalog(id);
-  catalogStatus.textContent = `Фильм перенесён в „${list.title}“`;
+  return withCatalogWrite(() => {
+    if (catalogChangesBlocked() || ratingEditor?.id === id) return;
+    const film = catalog.get(id);
+    const list = catalogLists.find((item) => item.status === target);
+    if (!film || !list || film.status === target) return;
+    // Повторная вставка ставит перенесённую запись в начало нового списка.
+    const next = new Map(catalog);
+    next.delete(id);
+    next.set(id, { ...film, status: target });
+    if (!saveCatalog(next)) return;
+    renderSearch();
+    renderCatalog(id);
+    catalogStatus.textContent = `Фильм перенесён в „${list.title}“`;
+  });
 }
 
 function createCard(film) {

@@ -945,6 +945,16 @@ function createCard(film) {
 
 restoreCatalog();
 exportButton.disabled = catalogLocked;
+const feedbackForm = document.querySelector("#feedback-form");
+const feedbackStatus = document.querySelector("#feedback-status");
+
+// Очищает форму и показывает подтверждение под ней.
+feedbackForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  feedbackForm.reset();
+  feedbackStatus.textContent = "Спасибо, сообщение получено";
+});
+
 renderCatalog();
 
 input.addEventListener("input", () => {

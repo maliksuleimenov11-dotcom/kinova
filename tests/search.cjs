@@ -56,6 +56,8 @@ async function run() {
   nodes["catalog-undo-panel"] = element();
   nodes["catalog-undo"] = element();
   for (const id of ["discover-form", "discover-kind", "discover-month", "discover-month-field", "discover-submit", "discover-results", "discover-status", "discover-results-title"]) nodes[id] = element();
+  nodes["feedback-form"] = element();
+  nodes["feedback-status"] = element();
   nodes["discover-kind"].value = "popular";
   let writeFails = false;
   const storage = {

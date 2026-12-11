@@ -212,6 +212,25 @@
         <figcaption class="mt-4 text-center text-label text-on-surface-variant">Кинова — личный каталог фильмов</figcaption>
       </figure>
     </section>
+    <section class="border-0 border-t border-solid border-outline pt-8 pb-12" aria-labelledby="feedback-title">
+      <h2 id="feedback-title" class="m-0 text-title font-semibold text-on-surface">Обратная связь</h2>
+      <form id="feedback-form" class="mt-6 grid max-w-xl gap-4" novalidate>
+        <div>
+          <label for="feedback-name" class="mb-2 block text-label text-on-surface">Имя</label>
+          <input id="feedback-name" type="text" autocomplete="name" class="box-border min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+        </div>
+        <div>
+          <label for="feedback-contact" class="mb-2 block text-label text-on-surface">E-mail/Номер</label>
+          <input id="feedback-contact" type="text" class="box-border min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+        </div>
+        <div>
+          <label for="feedback-message" class="mb-2 block text-label text-on-surface">Сообщение</label>
+          <textarea id="feedback-message" rows="4" class="box-border min-h-14 w-full resize-y rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4"></textarea>
+        </div>
+        <button type="submit" class="box-border min-h-14 min-w-12 justify-self-start cursor-pointer rounded-md3-md border border-solid border-outline bg-primary px-6 py-4 font-system text-body font-semibold text-on-primary hover:bg-surface-container-high focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">Отправить</button>
+      </form>
+      <p id="feedback-status" class="mb-0 mt-4 text-body text-on-surface" role="status"></p>
+    </section>
   </main>
   <footer class="box-border mx-auto flex flex-col sm:flex-row w-[calc(100%_-_32px)] sm:w-[min(1040px,calc(100%_-_48px))] justify-between gap-4 border-0 border-t border-solid border-outline py-6 text-label text-on-surface-variant">Кинова <span>Место для ваших будущих кинооткрытий</span></footer>
 </body>

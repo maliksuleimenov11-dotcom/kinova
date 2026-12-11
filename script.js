@@ -948,11 +948,63 @@ exportButton.disabled = catalogLocked;
 const feedbackForm = document.querySelector("#feedback-form");
 const feedbackStatus = document.querySelector("#feedback-status");
 
-// Очищает форму и показывает подтверждение под ней.
+// Возвращает текст ошибки для имени.
+function validateFeedbackName(name) {
+  if (name === "") {
+    return "Введите имя.";
+  } else if (!/^[\p{L} '’-]+$/u.test(name) || !/\p{L}/u.test(name)) {
+    return "Введите имя буквами. Допускаются пробелы, дефисы и апострофы.";
+  }
+  return "";
+}
+
+// Возвращает текст ошибки для электронной почты.
+function validateFeedbackEmail(email) {
+  if (email === "") {
+    return "Введите e-mail.";
+  } else if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(email)) {
+    return "Введите e-mail в формате name@example.com.";
+  }
+  return "";
+}
+
+// Возвращает текст ошибки для сообщения.
+function validateFeedbackMessage(message) {
+  return message === "" ? "Введите сообщение." : "";
+}
+
+const feedbackFields = [
+  { input: document.querySelector("#feedback-name"), error: document.querySelector("#feedback-name-error"), validate: validateFeedbackName },
+  { input: document.querySelector("#feedback-contact"), error: document.querySelector("#feedback-contact-error"), validate: validateFeedbackEmail },
+  { input: document.querySelector("#feedback-message"), error: document.querySelector("#feedback-message-error"), validate: validateFeedbackMessage },
+];
+
+// Проверяет поле и обновляет подпись об ошибке.
+function showFeedbackFieldError({ input, error, validate }) {
+  const message = validate(input.value.trim());
+  error.textContent = message;
+  input.setAttribute("aria-invalid", String(message !== ""));
+  return message;
+}
+
+// Проверяет все поля и показывает подтверждение при корректном вводе.
 feedbackForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  feedbackForm.reset();
-  feedbackStatus.textContent = "Спасибо, сообщение получено";
+  let firstInvalidInput = null;
+  for (const field of feedbackFields) {
+    const message = showFeedbackFieldError(field);
+    if (message !== "" && firstInvalidInput === null) {
+      firstInvalidInput = field.input;
+    }
+  }
+
+  if (firstInvalidInput !== null) {
+    feedbackStatus.textContent = "";
+    firstInvalidInput.focus();
+  } else {
+    feedbackForm.reset();
+    feedbackStatus.textContent = "Спасибо, сообщение получено";
+  }
 });
 
 renderCatalog();

@@ -947,6 +947,38 @@ restoreCatalog();
 exportButton.disabled = catalogLocked;
 const feedbackForm = document.querySelector("#feedback-form");
 const feedbackStatus = document.querySelector("#feedback-status");
+const feedbackPhone = document.querySelector("#feedback-phone");
+
+// Добавляет код страны и пробелы, сохраняя позицию курсора среди цифр.
+function formatFeedbackPhone(event) {
+  const { value, selectionStart } = feedbackPhone;
+  const digits = value.replace(/[^0-9]/g, "");
+  const hasCountryCode = value.trimStart().startsWith("+7") || /^7[0-9]{10}$/.test(digits);
+  const localDigits = (hasCountryCode ? digits.slice(1) : digits).slice(0, 10);
+  const groups = [localDigits.slice(0, 3), localDigits.slice(3, 6), localDigits.slice(6, 8), localDigits.slice(8)];
+  const formatted = localDigits === "" ? "" : "+7 " + groups.filter(Boolean).join(" ");
+  if (formatted === value) {
+    return;
+  }
+
+  const digitsBeforeCursor = value.slice(0, selectionStart).replace(/[^0-9]/g, "").length;
+  const localDigitsBeforeCursor = Math.max(0, digitsBeforeCursor - Number(hasCountryCode));
+  feedbackPhone.value = formatted;
+  let cursor = Math.min(3, formatted.length);
+  let remainingDigits = localDigitsBeforeCursor;
+  while (cursor < formatted.length && remainingDigits > 0) {
+    if (formatted[cursor] !== " ") {
+      remainingDigits -= 1;
+    }
+    cursor += 1;
+  }
+  if (event.inputType === "deleteContentForward" && formatted[cursor] === " ") {
+    cursor += 1;
+  }
+  feedbackPhone.setSelectionRange(cursor, cursor);
+}
+
+feedbackPhone.addEventListener("input", formatFeedbackPhone);
 
 // Возвращает текст ошибки для имени.
 function validateFeedbackName(name) {

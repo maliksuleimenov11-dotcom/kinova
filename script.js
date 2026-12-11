@@ -1000,6 +1000,14 @@ function validateFeedbackEmail(email) {
   return "";
 }
 
+// Возвращает текст ошибки, если указан неполный номер телефона.
+function validateFeedbackPhone(phone) {
+  if (phone === "" || /^\+7 [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2}$/.test(phone)) {
+    return "";
+  }
+  return "Введите номер телефона в формате +7 777 777 77 77.";
+}
+
 // Возвращает текст ошибки для сообщения.
 function validateFeedbackMessage(message) {
   return message === "" ? "Введите сообщение." : "";
@@ -1008,6 +1016,7 @@ function validateFeedbackMessage(message) {
 const feedbackFields = [
   { input: document.querySelector("#feedback-name"), error: document.querySelector("#feedback-name-error"), validate: validateFeedbackName },
   { input: document.querySelector("#feedback-contact"), error: document.querySelector("#feedback-contact-error"), validate: validateFeedbackEmail },
+  { input: feedbackPhone, error: document.querySelector("#feedback-phone-error"), validate: validateFeedbackPhone },
   { input: document.querySelector("#feedback-message"), error: document.querySelector("#feedback-message-error"), validate: validateFeedbackMessage },
 ];
 

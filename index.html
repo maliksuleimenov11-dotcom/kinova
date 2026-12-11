@@ -227,7 +227,8 @@
         </div>
         <div>
           <label for="feedback-phone" class="mb-2 block text-label text-on-surface">Номер телефона</label>
-          <input id="feedback-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 777 777 77 77" class="box-border min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+          <input id="feedback-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 777 777 77 77" aria-describedby="feedback-phone-error" class="box-border min-h-14 w-full rounded-md3-md border border-solid border-outline bg-surface-container px-4 py-4 font-system text-body text-on-surface focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-4">
+          <p id="feedback-phone-error" class="my-0 text-body text-error not-empty:mt-2" aria-live="polite"></p>
         </div>
         <div>
           <label for="feedback-message" class="mb-2 block text-label text-on-surface">Сообщение</label>

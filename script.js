@@ -1010,7 +1010,12 @@ function validateFeedbackPhone(phone) {
 
 // Возвращает текст ошибки для сообщения.
 function validateFeedbackMessage(message) {
-  return message === "" ? "Введите сообщение." : "";
+  if (message === "") {
+    return "Введите сообщение.";
+  } else if (Array.from(message).length > 100) {
+    return "Сообщение должно содержать не больше 100 символов.";
+  }
+  return "";
 }
 
 const feedbackFields = [

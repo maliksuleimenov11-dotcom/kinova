@@ -1028,6 +1028,15 @@ function showFeedbackFieldError({ input, error, validate }) {
   return message;
 }
 
+for (const field of feedbackFields) {
+  // Повторно проверяет только поле, у которого уже показана ошибка.
+  field.input.addEventListener("input", () => {
+    if (field.error.textContent !== "") {
+      showFeedbackFieldError(field);
+    }
+  });
+}
+
 // Проверяет все поля и показывает подтверждение при корректном вводе.
 feedbackForm.addEventListener("submit", (event) => {
   event.preventDefault();

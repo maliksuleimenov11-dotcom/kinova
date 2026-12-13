@@ -58,6 +58,10 @@ async function run() {
   for (const id of ["discover-form", "discover-kind", "discover-month", "discover-month-field", "discover-submit", "discover-results", "discover-status", "discover-results-title"]) nodes[id] = element();
   nodes["feedback-form"] = element();
   nodes["feedback-status"] = element();
+  for (const field of ["name", "contact", "phone", "message"]) {
+    nodes[`feedback-${field}`] = element();
+    nodes[`feedback-${field}-error`] = element();
+  }
   nodes["discover-kind"].value = "popular";
   let writeFails = false;
   const storage = {

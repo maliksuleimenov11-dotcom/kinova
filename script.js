@@ -1019,7 +1019,9 @@ function getFeedbackMessageRemaining(message) {
 // Обновляет счётчик под полем сообщения.
 function updateFeedbackMessageCount() {
   const remaining = getFeedbackMessageRemaining(feedbackMessage.value);
-  feedbackMessageCount.textContent = remaining < 0
+  const overLimit = remaining < 0;
+  feedbackMessageCount.setAttribute("data-over-limit", String(overLimit));
+  feedbackMessageCount.textContent = overLimit
     ? `Превышение лимита: ${Math.abs(remaining)}`
     : `Осталось символов: ${remaining}`;
 }

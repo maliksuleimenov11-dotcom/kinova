@@ -948,6 +948,9 @@ exportButton.disabled = catalogLocked;
 const feedbackForm = document.querySelector("#feedback-form");
 const feedbackStatus = document.querySelector("#feedback-status");
 const feedbackPhone = document.querySelector("#feedback-phone");
+const feedbackMessage = document.querySelector("#feedback-message");
+const feedbackMessageCount = document.querySelector("#feedback-message-count");
+const feedbackMessageLimit = 100;
 
 // Добавляет код страны и пробелы, сохраняя позицию курсора среди цифр.
 function formatFeedbackPhone(event) {
@@ -1008,12 +1011,28 @@ function validateFeedbackPhone(phone) {
   return "Введите номер телефона в формате +7 777 777 77 77.";
 }
 
+// Считает остаток символов без пробелов по краям сообщения.
+function getFeedbackMessageRemaining(message) {
+  return feedbackMessageLimit - Array.from(message.trim()).length;
+}
+
+// Обновляет счётчик под полем сообщения.
+function updateFeedbackMessageCount() {
+  const remaining = getFeedbackMessageRemaining(feedbackMessage.value);
+  feedbackMessageCount.textContent = remaining < 0
+    ? `Превышение лимита: ${Math.abs(remaining)}`
+    : `Осталось символов: ${remaining}`;
+}
+
+feedbackMessage.addEventListener("input", updateFeedbackMessageCount);
+updateFeedbackMessageCount();
+
 // Возвращает текст ошибки для сообщения.
 function validateFeedbackMessage(message) {
   if (message === "") {
     return "Введите сообщение.";
-  } else if (Array.from(message).length > 100) {
-    return "Сообщение должно содержать не больше 100 символов.";
+  } else if (getFeedbackMessageRemaining(message) < 0) {
+    return `Сообщение должно содержать не больше ${feedbackMessageLimit} символов.`;
   }
   return "";
 }
@@ -1022,7 +1041,7 @@ const feedbackFields = [
   { input: document.querySelector("#feedback-name"), error: document.querySelector("#feedback-name-error"), validate: validateFeedbackName },
   { input: document.querySelector("#feedback-contact"), error: document.querySelector("#feedback-contact-error"), validate: validateFeedbackEmail },
   { input: feedbackPhone, error: document.querySelector("#feedback-phone-error"), validate: validateFeedbackPhone },
-  { input: document.querySelector("#feedback-message"), error: document.querySelector("#feedback-message-error"), validate: validateFeedbackMessage },
+  { input: feedbackMessage, error: document.querySelector("#feedback-message-error"), validate: validateFeedbackMessage },
 ];
 
 // Проверяет поле и обновляет подпись об ошибке.
@@ -1058,6 +1077,7 @@ feedbackForm.addEventListener("submit", (event) => {
     firstInvalidInput.focus();
   } else {
     feedbackForm.reset();
+    updateFeedbackMessageCount();
     feedbackStatus.textContent = "Спасибо, сообщение получено";
   }
 });

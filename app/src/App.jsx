@@ -2,7 +2,7 @@ import { useState } from 'react'
 import MovieCard from './components/MovieCard.jsx'
 import './App.css'
 
-const movies = [
+const initialMovies = [
   { id: 'interstellar', title: 'Интерстеллар', year: 2014, rating: 8.7 },
   { id: 'inception', title: 'Начало', year: 2010, rating: 8.6 },
   { id: 'arrival', title: 'Прибытие', year: 2016, rating: 7.9 },
@@ -10,7 +10,13 @@ const movies = [
 
 // Показывает заголовок и позволяет скрывать список учебных карточек.
 export default function App() {
+  const [movies, setMovies] = useState(initialMovies)
   const [showCards, setShowCards] = useState(true)
+
+  // Удаляет фильм из списка по его ID.
+  function deleteMovie(movieId) {
+    setMovies((previousMovies) => previousMovies.filter((movie) => movie.id !== movieId))
+  }
 
   // Переключает видимость списка карточек.
   function toggleCards() {
@@ -29,6 +35,7 @@ export default function App() {
           <h2 id="movies-title" className="mt-0 mb-4 text-headline font-semibold">
             Примеры фильмов
           </h2>
+          <p className="mt-0 mb-4 text-body" role="status">Всего фильмов: {movies.length}</p>
           <button
             type="button"
             className="mb-4 min-h-[44px] min-w-[44px] rounded-lg bg-primary px-4 text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -41,7 +48,13 @@ export default function App() {
             <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {movies.map((movie) => (
                 <li key={movie.id}>
-                  <MovieCard title={movie.title} year={movie.year} rating={movie.rating} />
+                  <MovieCard
+                    id={movie.id}
+                    title={movie.title}
+                    year={movie.year}
+                    rating={movie.rating}
+                    onDelete={deleteMovie}
+                  />
                 </li>
               ))}
             </ul>

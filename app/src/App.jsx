@@ -12,6 +12,7 @@ import logo from '../../images/logo.jpg'
 export default function App() {
   const catalog = useCatalog()
   const [action, setAction] = useState(null)
+  const [importActive, setImportActive] = useState(false)
 
   // Открывает подтверждение с предварительно выбранным списком.
   function openAdd(film, status, trigger) {
@@ -39,7 +40,7 @@ export default function App() {
 
   // Показывает одинаковые действия на карточках поиска и подборок.
   function renderAddActions(film) {
-    return <CatalogAddActions film={film} catalog={catalog} onAdd={openAdd} />
+    return <CatalogAddActions film={film} catalog={catalog} importActive={importActive} onAdd={openAdd} />
   }
 
   return (
@@ -56,7 +57,7 @@ export default function App() {
 
         <DiscoverSection renderActions={renderAddActions} />
 
-        <CatalogSection catalog={catalog} onRate={openRating} />
+        <CatalogSection catalog={catalog} importActive={importActive} onImportActiveChange={setImportActive} onRate={openRating} />
 
         <section aria-labelledby="about-title" className="flex flex-wrap items-center gap-8 border-t border-outline pt-8 pb-12">
           <div className="min-w-0 flex-[1_1_400px]">

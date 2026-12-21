@@ -5,6 +5,7 @@ export const catalogLists = [
   { status: 'watched', title: 'Просмотрено', moveLabel: 'Хочу пересмотреть', target: 'planned' },
 ]
 export const reviewLimit = 500
+export const catalogFileLimit = 5 * 1024 * 1024
 
 // Очищает необязательный текст из записи каталога.
 function readText(value) {
@@ -47,6 +48,18 @@ export function normalizeCatalogFilm(film) {
   }
 }
 
+// Проверяет формат каталога и сохраняет первую запись каждого фильма.
+export function parseCatalog(raw) {
+  const data = JSON.parse(raw.replace(/^\uFEFF/, ''))
+  if (![1, 2].includes(data?.version) || !Array.isArray(data.films)) throw new Error('Invalid catalog')
+  const films = new Map()
+  for (const entry of data.films) {
+    const film = normalizeCatalogFilm(data.version === 1 ? { ...entry, personalRating: null, review: '' } : entry)
+    if (!films.has(film.id)) films.set(film.id, film)
+  }
+  return { films: [...films.values()], duplicates: data.films.length - films.size }
+}
+
 // Читает сохранённый каталог версий 1 и 2 без записи в хранилище.
 export function restoreCatalog() {
   let raw
@@ -58,15 +71,9 @@ export function restoreCatalog() {
   if (raw === null) return { films: [], raw, locked: false, error: '' }
 
   try {
-    const data = JSON.parse(raw)
-    if (![1, 2].includes(data?.version) || !Array.isArray(data.films)) throw new Error('Invalid catalog')
-    const films = new Map()
-    for (const entry of data.films) {
-      const film = normalizeCatalogFilm(data.version === 1 ? { ...entry, personalRating: null, review: '' } : entry)
-      if (!films.has(film.id)) films.set(film.id, film)
-    }
-    const error = films.size < data.films.length ? 'Повторяющиеся фильмы объединены.' : ''
-    return { films: [...films.values()], raw, locked: false, error }
+    const { films, duplicates } = parseCatalog(raw)
+    const error = duplicates > 0 ? 'Повторяющиеся фильмы объединены.' : ''
+    return { films, raw, locked: false, error }
   } catch {
     return { films: [], raw, locked: true, error: 'Не удалось восстановить каталог. Сохранённые данные оставлены без изменений.' }
   }

@@ -121,5 +121,17 @@ export function useCatalog() {
     return save(() => lastDeletion.films, 'Удаление отменено.')
   }
 
-  return { ...catalog, saving, notice, lastDeletion, add, move, rate, remove, undo }
+  // Добавляет только новые фильмы под блокировкой записи каталога.
+  async function importFilms(incoming) {
+    let added = 0
+    const saved = await save((films) => {
+      const existing = new Set(films.map(({ id }) => id))
+      const additions = incoming.filter(({ id }) => !existing.has(id))
+      added = additions.length
+      return added > 0 ? [...films, ...additions] : films
+    }, '')
+    return saved ? added : null
+  }
+
+  return { ...catalog, saving, notice, lastDeletion, add, move, rate, remove, undo, importFilms }
 }

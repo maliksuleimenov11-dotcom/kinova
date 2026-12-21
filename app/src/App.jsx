@@ -1,17 +1,26 @@
 import { useState } from 'react'
 import MovieCard from './components/MovieCard.jsx'
+import MovieForm from './components/MovieForm.jsx'
 import './App.css'
 
 const initialMovies = [
   { id: 'interstellar', title: 'Интерстеллар', year: 2014, rating: 8.7 },
   { id: 'inception', title: 'Начало', year: 2010, rating: 8.6 },
   { id: 'arrival', title: 'Прибытие', year: 2016, rating: 7.9 },
+  { id: 'soprano', title: 'Сопрано', year: 2001, rating: 8.2 },
 ]
 
-// Показывает заголовок и позволяет скрывать список учебных карточек.
+// Управляет списком учебных фильмов и его видимостью.
 export default function App() {
   const [movies, setMovies] = useState(initialMovies)
   const [showCards, setShowCards] = useState(true)
+
+  // Добавляет фильм и открывает список, если он был скрыт.
+  function addMovie(movie) {
+    const newMovie = { ...movie, id: crypto.randomUUID() }
+    setMovies((previousMovies) => [...previousMovies, newMovie])
+    setShowCards(true)
+  }
 
   // Удаляет фильм из списка по его ID.
   function deleteMovie(movieId) {
@@ -35,6 +44,7 @@ export default function App() {
           <h2 id="movies-title" className="mt-0 mb-4 text-headline font-semibold">
             Примеры фильмов
           </h2>
+          <MovieForm onAdd={addMovie} />
           <p className="mt-0 mb-4 text-body" role="status">Всего фильмов: {movies.length}</p>
           <button
             type="button"

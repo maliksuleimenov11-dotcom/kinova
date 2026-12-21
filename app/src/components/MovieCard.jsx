@@ -1,14 +1,16 @@
+import { useState } from 'react'
 import { Card, CardContent } from './ui/card'
 
 // Показывает постер, название, год и рейтинг фильма.
-export default function MovieCard({ movie, headingLevel: Heading = 'h3' }) {
-  const { title, year, rating, poster } = movie
+export default function MovieCard({ movie, headingLevel: Heading = 'h3', showPremiere }) {
+  const { title, year, rating, poster, premiereRu } = movie
+  const [failedPoster, setFailedPoster] = useState(null)
   const displayTitle = title?.trim() || 'Название неизвестно'
 
   return (
     <Card className="h-full rounded-md3-lg bg-surface-container text-on-surface shadow-level-1">
-      {poster ? (
-        <img src={poster} alt={`Постер фильма «${displayTitle}»`} loading="lazy" className="aspect-[2/3] w-full object-cover" />
+      {poster && poster !== failedPoster ? (
+        <img src={poster} alt={`Постер фильма «${displayTitle}»`} loading="lazy" onError={() => setFailedPoster(poster)} className="aspect-[2/3] w-full object-cover" />
       ) : (
         <p className="grid aspect-[2/3] place-items-center bg-surface-container-high text-label text-on-surface-variant">Постера нет</p>
       )}
@@ -18,6 +20,11 @@ export default function MovieCard({ movie, headingLevel: Heading = 'h3' }) {
         <p className="text-label font-semibold text-primary-container">
           {Number.isFinite(rating) ? `Рейтинг API: ${rating} / 10` : 'Рейтинг API не указан'}
         </p>
+        {showPremiere && (
+          <p className="text-label text-on-surface-variant">
+            {premiereRu ? `Премьера в России: ${premiereRu.split('-').reverse().join('.')}` : 'Дата премьеры не указана'}
+          </p>
+        )}
       </CardContent>
     </Card>
   )

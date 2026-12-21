@@ -1,7 +1,4 @@
-import { useState } from 'react'
-import { Button } from './components/ui/button'
-import { Input } from './components/ui/input'
-import { Label } from './components/ui/label'
+import SearchSection from './components/SearchSection'
 import DiscoverSection from './components/DiscoverSection'
 import FeedbackSection from './components/FeedbackSection'
 import MovieList from './components/MovieList'
@@ -9,8 +6,6 @@ import logo from '../../images/logo.jpg'
 
 // Показывает разделы «Киновы» в порядке старой страницы.
 export default function App() {
-  const [query, setQuery] = useState('')
-
   return (
     <>
       <header className="mx-auto flex w-[calc(100%-32px)] max-w-[1040px] items-center border-b border-outline py-6 sm:w-[calc(100%-48px)] sm:py-8">
@@ -21,24 +16,7 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-[calc(100%-32px)] max-w-[1040px] sm:w-[calc(100%-48px)]">
-        <section aria-labelledby="page-title" className="max-w-[740px] py-8 sm:py-16">
-          <h1 id="page-title" className="mb-4 text-display-mobile font-bold tracking-tight sm:text-display">Что посмотрим?</h1>
-          <p className="mb-8 text-body text-on-surface-variant">Найдите фильм для следующего вечера.</p>
-          <form onSubmit={(event) => {
-            event.preventDefault()
-          }}>
-            <Label htmlFor="query" className="mb-2 text-label">Название фильма</Label>
-            <div className="flex gap-2">
-              <Input id="query" name="query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={200} placeholder="Например, Матрица" />
-              <Button type="submit" disabled>Найти</Button>
-            </div>
-          </form>
-        </section>
-
-        <section aria-labelledby="results-title" className="min-h-[280px] border-t border-outline py-8">
-          <h2 id="results-title" className="text-title font-semibold">Результаты поиска</h2>
-          <MovieList emptyText="Здесь появятся фильмы, когда подключим поиск." />
-        </section>
+        <SearchSection />
 
         <DiscoverSection />
 

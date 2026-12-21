@@ -167,15 +167,15 @@
     @apply font-sans;
   }
 }
-#root :is([data-slot="input"], select, input[type="month"], textarea) {
+:is(#root, [data-slot="dialog-content"]) :is([data-slot="input"], select, input[type="month"], textarea) {
   @apply block min-h-14 w-full rounded-md3-md border border-outline bg-surface-container px-4 py-2 text-body text-on-surface placeholder:text-on-surface-variant;
 }
 
-#root [data-slot="button"][data-variant="default"] {
+:is(#root, [data-slot="dialog-content"]) [data-slot="button"][data-variant="default"] {
   @apply h-auto min-h-14 min-w-11 rounded-md3-md border-outline bg-primary px-4 py-2 text-body font-semibold text-on-primary hover:bg-surface-container-high disabled:bg-surface-container disabled:text-on-surface-variant disabled:opacity-100;
 }
 
-#root :is([data-slot="input"], select, input[type="month"], textarea, [data-slot="button"]):focus-visible {
+:is(#root, [data-slot="dialog-content"]) :is([data-slot="input"], select, input[type="month"], textarea, [data-slot="button"]):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
 }

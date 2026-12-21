@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Card, CardContent } from './ui/card'
 
 // Показывает постер, название, год и рейтинг фильма.
-export default function MovieCard({ movie, headingLevel: Heading = 'h3', showPremiere }) {
-  const { title, year, rating, poster, premiereRu } = movie
+export default function MovieCard({ movie, headingLevel: Heading = 'h3', showPremiere, children }) {
+  const { title, nameRu, nameOriginal, year, rating, poster, premiereRu } = movie
   const [failedPoster, setFailedPoster] = useState(null)
-  const displayTitle = title?.trim() || 'Название неизвестно'
+  const displayTitle = title || nameRu || nameOriginal || 'Название неизвестно'
 
   return (
     <Card className="h-full rounded-md3-lg bg-surface-container text-on-surface shadow-level-1">
@@ -25,6 +25,7 @@ export default function MovieCard({ movie, headingLevel: Heading = 'h3', showPre
             {premiereRu ? `Премьера в России: ${premiereRu.split('-').reverse().join('.')}` : 'Дата премьеры не указана'}
           </p>
         )}
+        {children}
       </CardContent>
     </Card>
   )

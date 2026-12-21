@@ -1,11 +1,47 @@
+import { useState } from 'react'
 import SearchSection from './components/SearchSection'
 import DiscoverSection from './components/DiscoverSection'
 import FeedbackSection from './components/FeedbackSection'
-import MovieList from './components/MovieList'
+import CatalogAddActions from './components/CatalogAddActions'
+import CatalogDialog from './components/CatalogDialog'
+import CatalogSection from './components/CatalogSection'
+import { useCatalog } from './lib/useCatalog'
 import logo from '../../images/logo.jpg'
 
 // Показывает разделы «Киновы» в порядке старой страницы.
 export default function App() {
+  const catalog = useCatalog()
+  const [action, setAction] = useState(null)
+
+  // Открывает подтверждение с предварительно выбранным списком.
+  function openAdd(film, status, trigger) {
+    setAction({ type: 'add', film, status, trigger, open: true })
+  }
+
+  // Открывает редактор личной оценки и отзыва.
+  function openRating(film, trigger) {
+    setAction({ type: 'rating', film, trigger, open: true })
+  }
+
+  // Закрывает окно, оставляя Radix время вернуть фокус.
+  function closeDialog() {
+    setAction((previous) => ({ ...previous, open: false }))
+  }
+
+  // Возвращает фокус на кнопку либо на заголовок каталога после добавления.
+  function restoreFocus(event) {
+    event.preventDefault()
+    const trigger = action.trigger
+    if (trigger.isConnected && !trigger.disabled) trigger.focus()
+    else document.getElementById('catalog-title')?.focus()
+    setAction(null)
+  }
+
+  // Показывает одинаковые действия на карточках поиска и подборок.
+  function renderAddActions(film) {
+    return <CatalogAddActions film={film} catalog={catalog} onAdd={openAdd} />
+  }
+
   return (
     <>
       <header className="mx-auto flex w-[calc(100%-32px)] max-w-[1040px] items-center border-b border-outline py-6 sm:w-[calc(100%-48px)] sm:py-8">
@@ -16,17 +52,11 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-[calc(100%-32px)] max-w-[1040px] sm:w-[calc(100%-48px)]">
-        <SearchSection />
+        <SearchSection renderActions={renderAddActions} />
 
-        <DiscoverSection />
+        <DiscoverSection renderActions={renderAddActions} />
 
-        <section aria-labelledby="catalog-title" className="border-t border-outline pt-8 pb-12">
-          <h2 id="catalog-title" className="text-title font-semibold">Мой каталог</h2>
-          <h3 className="mt-4 text-title font-semibold">Хочу посмотреть <span className="ml-2 text-label text-on-surface-variant">0</span></h3>
-          <MovieList headingLevel="h4" emptyText="В списке пока нет фильмов." />
-          <h3 className="mt-8 text-title font-semibold">Просмотрено <span className="ml-2 text-label text-on-surface-variant">0</span></h3>
-          <MovieList headingLevel="h4" emptyText="В списке пока нет фильмов." />
-        </section>
+        <CatalogSection catalog={catalog} onRate={openRating} />
 
         <section aria-labelledby="about-title" className="flex flex-wrap items-center gap-8 border-t border-outline pt-8 pb-12">
           <div className="min-w-0 flex-[1_1_400px]">
@@ -45,6 +75,7 @@ export default function App() {
       <footer className="mx-auto flex w-[calc(100%-32px)] max-w-[1040px] flex-col justify-between gap-4 border-t border-outline py-6 text-label text-on-surface-variant sm:w-[calc(100%-48px)] sm:flex-row">
         Кинова <span>Место для ваших будущих кинооткрытий</span>
       </footer>
+      {action && <CatalogDialog action={action} catalog={catalog} onClose={closeDialog} onRestoreFocus={restoreFocus} />}
     </>
   )
 }

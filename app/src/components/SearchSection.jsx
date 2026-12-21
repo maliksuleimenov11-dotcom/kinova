@@ -13,7 +13,7 @@ const messages = {
 }
 
 // Показывает форму поиска и её результаты.
-export default function SearchSection() {
+export default function SearchSection({ renderActions }) {
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const { movies, message, busy, load } = useMovieRequest(messages)
@@ -58,7 +58,7 @@ export default function SearchSection() {
         <h2 id="results-title" className="text-title font-semibold">Результаты поиска</h2>
         <p role="status" className="mt-4 text-body text-on-surface-variant">{message}</p>
         <div aria-busy={busy}>
-          {movies.length > 0 && <MovieList movies={movies} />}
+          {movies.length > 0 && <MovieList movies={movies} renderActions={renderActions} />}
         </div>
       </section>
     </>

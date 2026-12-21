@@ -22,7 +22,7 @@ function getPremiereMonths() {
 }
 
 // Показывает форму подборок и фильмы выбранной подборки.
-export default function DiscoverSection() {
+export default function DiscoverSection({ renderActions }) {
   const [kind, setKind] = useState('popular')
   const [month, setMonth] = useState(() => getPremiereMonths()[0].value)
   const [months, setMonths] = useState(getPremiereMonths)
@@ -96,7 +96,7 @@ export default function DiscoverSection() {
       {selection && <h3 className="mt-8 text-title font-semibold">{selection.title}</h3>}
       <p role="status" className="mt-4 text-body text-on-surface-variant">{message}</p>
       <div aria-busy={busy}>
-        {movies.length > 0 && <MovieList movies={movies} headingLevel="h4" showPremiere={selection?.kind === 'premieres'} />}
+        {movies.length > 0 && <MovieList movies={movies} headingLevel="h4" showPremiere={selection?.kind === 'premieres'} renderActions={renderActions} />}
       </div>
     </section>
   )

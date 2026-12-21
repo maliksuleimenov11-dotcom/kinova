@@ -1,8 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "installCommand": "npm --prefix app ci --include=dev",
+  "buildCommand": "npm --prefix app run build",
+  "outputDirectory": "app/dist",
   "functions": {
     "api/search.js": {
       "maxDuration": 15

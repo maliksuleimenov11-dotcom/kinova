@@ -9,7 +9,7 @@ const errors = {
 // Запрашивает фильмы через сервер «Киновы» и возвращает данные или понятное сообщение.
 export async function fetchMovies(path, params) {
   const response = await fetch(`${path}?${new URLSearchParams(params)}`, {
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(16000),
   })
   const data = await response.json().catch(() => null)
 

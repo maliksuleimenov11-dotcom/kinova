@@ -106,7 +106,7 @@ async function run() {
   resolve({ ok: true, json: async () => ({ films: [{ id: 1, nameOriginal: "Original", poster: "https://example.org/poster.jpg" }, { id: 2 }] }) });
   await pending;
   ready();
-  assert.equal(clientTimeout, 12000);
+  assert.equal(clientTimeout, 16000);
   assert.equal(nodes.results.children.length, 2);
   const card = nodes.results.children[0];
   assert.equal(card.children[1].textContent, "Original");
@@ -1708,9 +1708,11 @@ async function run() {
   let cleared = 0;
   let apiReply;
   let apiRequests = 0;
+  const backendWarnings = [];
   const environment = { KINOPOISK_API_KEY: "local-test-placeholder" };
   const backend = vm.createContext({
     module: { exports: {} }, process: { env: environment }, URL, AbortController,
+    console: { warn(...args) { backendWarnings.push(args); } },
     setTimeout(callback, ms) { timer = callback; timeoutMs = ms; return 1; },
     clearTimeout() { cleared++; },
     fetch: async (url, options) => {
@@ -1734,24 +1736,32 @@ async function run() {
     const res = await request();
     assert.equal(res.statusCode, status);
     assert.equal(res.body.error, error);
+    assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] upstream_http_status", code]);
   }
   apiReply = async () => ({ ok: true, json: async () => ({ items: [] }) });
   assert.equal((await request()).body.films.length, 0);
   apiReply = async () => ({ ok: true, json: async () => ({ unexpected: true }) });
   assert.equal((await request()).statusCode, 502);
+  assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] unexpected_response"]);
+  apiReply = async () => ({ ok: true, json: async () => { throw new SyntaxError("private response text"); } });
+  assert.equal((await request()).statusCode, 502);
+  assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] invalid_json"]);
   apiReply = async () => { throw new Error("private upstream error"); };
   assert.equal((await request()).statusCode, 502);
+  assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] upstream_connection_error"]);
   apiReply = (options) => new Promise((resolve, reject) => {
     options.signal.addEventListener("abort", () => reject(new Error("timeout")), { once: true });
     timer();
   });
   const before = apiRequests;
   assert.equal((await request()).statusCode, 502);
-  assert.equal(timeoutMs, 8000);
+  assert.equal(timeoutMs, 12000);
+  assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] upstream_timeout"]);
   assert.equal(apiRequests, before + 1);
   assert.equal(cleared, apiRequests);
   environment.KINOPOISK_API_KEY = "";
   assert.equal((await request()).body.error, "UNAVAILABLE");
+  assert.deepEqual(backendWarnings.at(-1), ["[kinopoisk:search] missing_configuration"]);
   assert.equal(apiRequests, before + 1);
   return "Пройдены проверки поиска, списков, сохранения, восстановления и ошибки записи. Запросов к настоящему API не было.";
 }

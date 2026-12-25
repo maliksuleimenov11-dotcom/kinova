@@ -19,28 +19,33 @@ module.exports = async function search(req, res) {
     return send(400, { error: "INVALID_QUERY" });
   }
   const key = process.env.KINOPOISK_API_KEY?.trim();
-  if (!key) return send(503, { error: "UNAVAILABLE" });
+  if (!key) {
+    console.warn("[kinopoisk:search] missing_configuration");
+    return send(503, { error: "UNAVAILABLE" });
+  }
 
   const url = new URL("https://kinopoiskapiunofficial.tech/api/v2.2/films");
   url.searchParams.set("keyword", query);
   url.searchParams.set("page", "1");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(url, {
       headers: { "X-API-KEY": key, Accept: "application/json" },
       signal: controller.signal,
       redirect: "error",
     });
-    if (response.status === 402 || response.status === 429) {
-      return send(429, { error: "API_LIMIT" });
+    if (!response.ok) {
+      console.warn("[kinopoisk:search] upstream_http_status", response.status);
+      if (response.status === 402 || response.status === 429) return send(429, { error: "API_LIMIT" });
+      if (response.status === 401 || response.status === 403) return send(503, { error: "UNAVAILABLE" });
+      return send(502, { error: "UPSTREAM_ERROR" });
     }
-    if (response.status === 401 || response.status === 403) {
-      return send(503, { error: "UNAVAILABLE" });
-    }
-    if (!response.ok) return send(502, { error: "UPSTREAM_ERROR" });
     const data = await response.json();
-    if (!Array.isArray(data.items)) return send(502, { error: "UPSTREAM_ERROR" });
+    if (!Array.isArray(data?.items)) {
+      console.warn("[kinopoisk:search] unexpected_response");
+      return send(502, { error: "UPSTREAM_ERROR" });
+    }
     const text = (value) => typeof value === "string" ? value.trim() || null : null;
     const safePoster = (value) => {
       try {
@@ -60,8 +65,11 @@ module.exports = async function search(req, res) {
         poster: safePoster(film.posterUrlPreview) || safePoster(film.posterUrl),
       }));
     return send(200, { films });
-  } catch {
-    // Не возвращаем и не записываем исходную ошибку: она может содержать секреты.
+  } catch (error) {
+    // Записывает только известную причину сбоя без исходной ошибки.
+    if (controller.signal.aborted) console.warn("[kinopoisk:search] upstream_timeout");
+    else if (error?.name === "SyntaxError") console.warn("[kinopoisk:search] invalid_json");
+    else console.warn("[kinopoisk:search] upstream_connection_error");
     return send(502, { error: "UPSTREAM_ERROR" });
   } finally {
     clearTimeout(timer);

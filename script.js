@@ -185,7 +185,7 @@ async function loadDiscovery(kind, month) {
   const entry = discoveryCache.get(query);
   if (entry) return { films: entry.films, cached: true };
   if (location.protocol === "file:") throw Object.assign(new Error("unavailable"), { code: "LOCAL_SERVER" });
-  const response = await fetch(`/api/search-discover?${query}`, { signal: AbortSignal.timeout(12000) });
+  const response = await fetch(`/api/search-discover?${query}`, { signal: AbortSignal.timeout(16000) });
   let data;
   try { data = await response.json(); }
   catch (error) { if (response.status !== 429) throw error; }
@@ -1116,7 +1116,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(16000),
     });
     // Vercel Firewall может вернуть 429 с HTML или обычным текстом вместо JSON.
     let data;

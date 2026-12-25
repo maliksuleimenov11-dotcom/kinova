@@ -31,7 +31,10 @@ module.exports = async function discover(req, res) {
     return send(400, { error: "INVALID_SELECTION" });
   }
   const key = process.env.KINOPOISK_API_KEY?.trim();
-  if (!key) return send(503, { error: "UNAVAILABLE" });
+  if (!key) {
+    console.warn("[kinopoisk:discover] missing_configuration");
+    return send(503, { error: "UNAVAILABLE" });
+  }
   const url = new URL(popular ? "https://kinopoiskapiunofficial.tech/api/v2.2/films/collections" : "https://kinopoiskapiunofficial.tech/api/v2.2/films/premieres");
   if (popular) {
     url.searchParams.set("type", "TOP_POPULAR_MOVIES");
@@ -42,14 +45,20 @@ module.exports = async function discover(req, res) {
     url.searchParams.set("month", months[Number(month.slice(5)) - 1]);
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(url, { headers: { "X-API-KEY": key, Accept: "application/json" }, signal: controller.signal, redirect: "error" });
-    if ([402, 429].includes(response.status)) return send(429, { error: "API_LIMIT" });
-    if ([401, 403].includes(response.status)) return send(503, { error: "UNAVAILABLE" });
-    if (!response.ok) return send(502, { error: "UPSTREAM_ERROR" });
+    if (!response.ok) {
+      console.warn("[kinopoisk:discover] upstream_http_status", response.status);
+      if ([402, 429].includes(response.status)) return send(429, { error: "API_LIMIT" });
+      if ([401, 403].includes(response.status)) return send(503, { error: "UNAVAILABLE" });
+      return send(502, { error: "UPSTREAM_ERROR" });
+    }
     const data = await response.json();
-    if (!Array.isArray(data.items)) return send(502, { error: "UPSTREAM_ERROR" });
+    if (!Array.isArray(data?.items)) {
+      console.warn("[kinopoisk:discover] unexpected_response");
+      return send(502, { error: "UPSTREAM_ERROR" });
+    }
     const text = (value) => typeof value === "string" ? value.trim() || null : null;
     const poster = (value) => {
       try { const parsed = new URL(value); return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : null; }
@@ -74,7 +83,11 @@ module.exports = async function discover(req, res) {
       if (films.length === 20) break;
     }
     return send(200, { films });
-  } catch {
+  } catch (error) {
+    // Записывает только известную причину сбоя без исходной ошибки.
+    if (controller.signal.aborted) console.warn("[kinopoisk:discover] upstream_timeout");
+    else if (error?.name === "SyntaxError") console.warn("[kinopoisk:discover] invalid_json");
+    else console.warn("[kinopoisk:discover] upstream_connection_error");
     return send(502, { error: "UPSTREAM_ERROR" });
   } finally { clearTimeout(timer); }
 };

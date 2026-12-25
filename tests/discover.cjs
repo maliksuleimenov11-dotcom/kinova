@@ -9,10 +9,12 @@ module.exports = async function testDiscovery() {
   let calls = 0;
   let timer;
   let timeoutMs;
+  const warnings = [];
   let apiReply = async () => ({ ok: true, status: 200, json: async () => ({ items: [] }) });
   const env = {};
   const context = vm.createContext({
     module: { exports: {} }, process: { env }, URL, AbortController,
+    console: { warn(...args) { warnings.push(args); } },
     Date: class extends Date { static now() { return Date.parse("2026-12-31T19:00:00Z"); } },
     setTimeout(callback, ms) { timer = callback; timeoutMs = ms; return 1; }, clearTimeout() {},
     fetch: async (url, options) => {
@@ -35,6 +37,7 @@ module.exports = async function testDiscovery() {
     return res;
   };
   assert.equal((await request("kind=popular")).statusCode, 503);
+  assert.deepEqual(warnings.at(-1), ["[kinopoisk:discover] missing_configuration"]);
   assert.equal((await request("kind=popular", "POST")).statusCode, 405);
   for (const bad of ["", "kind=other", "kind=popular&x=1", "kind=popular&month=2027-01", "kind=popular&kind=popular", "kind=premieres", "kind=premieres&month=2026-11", "kind=premieres&month=2027-02", "kind=premieres&month=2027-01&month=2027-01", "kind=premieres&x=2027-01"]) assert.equal((await request(bad)).statusCode, 400);
   assert.equal(calls, 0);
@@ -76,10 +79,16 @@ module.exports = async function testDiscovery() {
     const before = calls;
     assert.equal((await request("kind=popular")).statusCode, expected);
     assert.equal(calls, before + 1);
+    assert.deepEqual(warnings.at(-1), ["[kinopoisk:discover] upstream_http_status", status]);
   }
-  for (const reply of [async () => ({ ok: true, json: async () => ({ wrong: true }) }), async () => { throw new Error("network"); }]) {
+  for (const [reply, reason] of [
+    [async () => ({ ok: true, json: async () => ({ wrong: true }) }), "unexpected_response"],
+    [async () => ({ ok: true, json: async () => { throw new SyntaxError("private response text"); } }), "invalid_json"],
+    [async () => { throw new Error("private network error"); }, "upstream_connection_error"],
+  ]) {
     apiReply = reply;
     assert.equal((await request("kind=popular")).statusCode, 502);
+    assert.deepEqual(warnings.at(-1), ["[kinopoisk:discover] " + reason]);
   }
   apiReply = async () => ({ ok: true, json: async () => ({ items: [] }) });
   assert.equal((await request("kind=popular")).statusCode, 200);
@@ -88,5 +97,6 @@ module.exports = async function testDiscovery() {
     timer();
   });
   assert.equal((await request("kind=popular")).statusCode, 502);
-  assert.equal(timeoutMs, 8000);
+  assert.equal(timeoutMs, 12000);
+  assert.deepEqual(warnings.at(-1), ["[kinopoisk:discover] upstream_timeout"]);
 };

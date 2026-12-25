@@ -6,10 +6,12 @@
   "outputDirectory": "app/dist",
   "functions": {
     "api/search.js": {
-      "maxDuration": 15
+      "maxDuration": 15,
+      "regions": ["fra1"]
     },
     "api/search-discover.js": {
-      "maxDuration": 15
+      "maxDuration": 15,
+      "regions": ["fra1"]
     }
   }
 }

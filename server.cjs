@@ -5,6 +5,7 @@ const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 const search = require("./api/search.js");
 const discover = require("./api/search-discover.js");
+const catalog = require("./api/catalog.js");
 
 // Явный список: файлы окружения, .git и серверный код никогда не раздаются.
 const publicFiles = {
@@ -19,6 +20,7 @@ function createServer() {
     try {
       const pathname = new URL(req.url, "http://localhost").pathname;
       if (pathname === "/api/search") return await search(req, res);
+      if (pathname === "/api/catalog") return await catalog(req, res);
       if (pathname === "/api/search-discover" || pathname === "/api/search-discover.js") return await discover(req, res);
       const file = publicFiles[pathname];
       if (!file || !["GET", "HEAD"].includes(req.method)) {

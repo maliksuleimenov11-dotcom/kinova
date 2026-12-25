@@ -5,6 +5,7 @@ import FeedbackSection from './components/FeedbackSection'
 import CatalogAddActions from './components/CatalogAddActions'
 import CatalogDialog from './components/CatalogDialog'
 import CatalogSection from './components/CatalogSection'
+import SharedCatalogSection from './components/SharedCatalogSection'
 import { useCatalog } from './lib/useCatalog'
 import logo from '../../images/logo.jpg'
 
@@ -56,6 +57,8 @@ export default function App() {
         <SearchSection renderActions={renderAddActions} />
 
         <DiscoverSection renderActions={renderAddActions} />
+
+        <SharedCatalogSection />
 
         <CatalogSection catalog={catalog} importActive={importActive} onImportActiveChange={setImportActive} onRate={openRating} />
 

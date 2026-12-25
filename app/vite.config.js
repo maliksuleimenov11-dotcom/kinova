@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     proxy: {
       '^/api/search(?:-discover)?(?:\\?|$)': 'http://127.0.0.1:3000',
+      '^/api/catalog(?:\\?|$)': 'http://127.0.0.1:3000',
     },
   },
   resolve: {

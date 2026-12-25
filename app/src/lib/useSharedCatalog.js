@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sharedCatalogFileLimit } from './catalog-storage'
 
 const messages = {
   INVALID_PASSWORD: 'Неверный пароль ведущего.',
@@ -6,6 +7,21 @@ const messages = {
   UNAVAILABLE: 'Редактирование общего каталога пока недоступно.',
   DUPLICATE: 'Этот фильм уже есть в общем каталоге. Обновите страницу, чтобы увидеть изменения.',
   FILM_NOT_FOUND: 'Фильм уже удалён. Обновите страницу, чтобы увидеть изменения.',
+  PAYLOAD_TOO_LARGE: 'Данные для общего каталога больше 4 МиБ. Выберите файл меньшего размера.',
+}
+
+// Готовит поля карточки для добавления или импорта в общий каталог.
+function filmPayload(film, status) {
+  return {
+    id: film.id,
+    title: film.title || film.nameRu || film.nameOriginal || null,
+    status,
+    year: film.year ?? null,
+    poster: film.poster ?? null,
+    rating: film.rating ?? null,
+    personalRating: film.personalRating ?? null,
+    review: film.review ?? '',
+  }
 }
 
 // Загружает фильмы общего каталога через сервер сайта.
@@ -54,18 +70,29 @@ export function useSharedCatalog() {
     setError('')
     setNotice('')
     try {
+      const body = JSON.stringify({ ...data, action, password: credential })
+      if (new Blob([body]).size > sharedCatalogFileLimit) {
+        setError(messages.PAYLOAD_TOO_LARGE)
+        return null
+      }
       const response = await fetch('/api/catalog', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, action, password: credential }),
+        body,
       })
+      if (response.status === 413) {
+        setError(messages.PAYLOAD_TOO_LARGE)
+        return null
+      }
       const result = await response.json()
       if (!response.ok) {
         setError(messages[result.error] || 'Не удалось сохранить изменения. Попробуйте ещё раз.')
         return null
       }
-      if (action === 'unlock' ? result.unlocked !== true : !result.film) throw new Error('Invalid catalog response')
-      return result
+      if (action === 'unlock' && result?.unlocked === true) return result
+      if (action === 'import' && Array.isArray(result?.addedIds)) return result
+      if (action !== 'unlock' && action !== 'import' && result?.film) return result
+      throw new Error('Invalid catalog response')
     } catch {
       setError('Не удалось связаться с сервером. Попробуйте ещё раз.')
       return null
@@ -77,7 +104,8 @@ export function useSharedCatalog() {
 
   // Открывает редактирование после проверки пароля на сервере.
   async function unlock(credential) {
-    if (!await send('unlock', {}, credential)) return false
+    const result = await send('unlock', {}, credential)
+    if (result?.unlocked !== true) return false
     password.current = credential
     setEditing(true)
     return true
@@ -95,17 +123,8 @@ export function useSharedCatalog() {
 
   // Добавляет фильм в начало выбранного общего списка.
   async function add(film, status) {
-    const result = await send('add', {
-      id: film.id,
-      title: film.title || film.nameRu || film.nameOriginal || null,
-      status,
-      year: film.year ?? null,
-      poster: film.poster ?? null,
-      rating: film.rating ?? null,
-      personalRating: film.personalRating ?? null,
-      review: film.review ?? '',
-    })
-    if (!result) return false
+    const result = await send('add', filmPayload(film, status))
+    if (!result?.film) return false
     setFilms((entries) => [result.film, ...entries.filter(({ id }) => id !== film.id)])
     setNotice('Фильм добавлен в общий каталог.')
     return true
@@ -114,7 +133,7 @@ export function useSharedCatalog() {
   // Обновляет карточку данными, которые вернула база после переноса.
   async function move(film, status) {
     const result = await send('move', { id: film.id, status })
-    if (!result) return false
+    if (!result?.film) return false
     setFilms((entries) => entries.map((entry) => entry.id === film.id ? result.film : entry))
     setNotice('Фильм перенесён в другой список.')
     return true
@@ -123,7 +142,7 @@ export function useSharedCatalog() {
   // Сохраняет только оценку и отзыв выбранного фильма.
   async function rate(film, personalRating, review) {
     const result = await send('rate', { id: film.id, personalRating, review })
-    if (!result) return false
+    if (!result?.film) return false
     setFilms((entries) => entries.map((entry) => entry.id === film.id ? result.film : entry))
     setNotice('Оценка и отзыв сохранены.')
     return true
@@ -132,7 +151,7 @@ export function useSharedCatalog() {
   // Удаляет фильм, сохраняя его данные для отмены.
   async function remove(film) {
     const result = await send('remove', { id: film.id })
-    if (!result) return false
+    if (!result?.film) return false
     setFilms((entries) => entries.filter(({ id }) => id !== film.id))
     setLastDeletion(result.film)
     setNotice('Фильм удалён из общего каталога.')
@@ -147,6 +166,18 @@ export function useSharedCatalog() {
     return true
   }
 
+  // Добавляет только принятые сервером фильмы и возвращает их количество.
+  async function importFilms(entries) {
+    const candidates = entries.map((film) => filmPayload(film, film.status))
+    const result = await send('import', { films: candidates })
+    if (!Array.isArray(result?.addedIds)) return null
+
+    const addedIds = new Set(result.addedIds)
+    const added = candidates.filter(({ id }) => addedIds.has(id)).reverse()
+    setFilms((current) => [...added, ...current.filter(({ id }) => !addedIds.has(id))])
+    return added.length
+  }
+
   return { films, loading, loadError, editing, saving, error, notice, lastDeletion, locked: !editing || loading || loadError,
-    unlock, lock, add, move, rate, remove, undo }
+    unlock, lock, add, move, rate, remove, undo, importFilms }
 }

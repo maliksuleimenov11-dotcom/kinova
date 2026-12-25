@@ -2,13 +2,15 @@ import { useRef, useState } from 'react'
 import { catalogLists } from '../lib/catalog-storage'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import CatalogFiles from './CatalogFiles'
 import MovieList from './MovieList'
 
 // Показывает общие списки и действия ведущего.
-export default function SharedCatalogSection({ catalog, onRate }) {
+export default function SharedCatalogSection({ catalog, importActive, onImportActiveChange, onRate }) {
   const [password, setPassword] = useState('')
   const passwordInput = useRef(null)
   const titleElement = useRef(null)
+  const editingDisabled = catalog.saving || importActive
 
   // Проверяет пароль и очищает поле после входа.
   async function handleUnlock(event) {
@@ -42,7 +44,7 @@ export default function SharedCatalogSection({ catalog, onRate }) {
           {catalog.editing ? (
             <div className="mt-4 flex flex-wrap items-center gap-4">
               <p className="text-body">Чтобы добавить фильм в общий каталог, найди его в поиске или подборке.</p>
-              <Button type="button" disabled={catalog.saving} onClick={handleLock}>Закрыть редактирование</Button>
+              <Button type="button" disabled={editingDisabled} onClick={handleLock}>Закрыть редактирование</Button>
             </div>
           ) : (
             <form className="mt-4 grid max-w-sm gap-2" onSubmit={handleUnlock}>
@@ -55,8 +57,9 @@ export default function SharedCatalogSection({ catalog, onRate }) {
           )}
           {catalog.error && <p id="shared-catalog-error" role="alert" className="mt-4 text-error">{catalog.error}</p>}
           <p role="status" className="mt-4 text-body empty:hidden">{catalog.notice}</p>
+          <CatalogFiles catalog={catalog} onImportActiveChange={onImportActiveChange} shared />
           {catalog.editing && catalog.lastDeletion && (
-            <Button type="button" disabled={catalog.saving} onClick={() => applyChange(catalog.undo)}>Отменить удаление</Button>
+            <Button type="button" disabled={editingDisabled} onClick={() => applyChange(catalog.undo)}>Отменить удаление</Button>
           )}
           {catalogLists.map(({ status, title, target, moveLabel }) => (
             <section key={status} aria-labelledby={`shared-${status}-title`} className="mt-8">
@@ -71,9 +74,9 @@ export default function SharedCatalogSection({ catalog, onRate }) {
                     {film.review && <p className="text-body whitespace-pre-wrap wrap-anywhere">Отзыв: {film.review}</p>}
                     {catalog.editing && (
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" disabled={catalog.saving} onClick={() => applyChange(() => catalog.move(film, target))}>{moveLabel}</Button>
-                        <Button type="button" disabled={catalog.saving} onClick={(event) => onRate(film, event.currentTarget)}>Оценка и отзыв</Button>
-                        <Button type="button" disabled={catalog.saving} onClick={() => applyChange(() => catalog.remove(film))}>Удалить из общего каталога</Button>
+                        <Button type="button" disabled={editingDisabled} onClick={() => applyChange(() => catalog.move(film, target))}>{moveLabel}</Button>
+                        <Button type="button" disabled={editingDisabled} onClick={(event) => onRate(film, event.currentTarget)}>Оценка и отзыв</Button>
+                        <Button type="button" disabled={editingDisabled} onClick={() => applyChange(() => catalog.remove(film))}>Удалить из общего каталога</Button>
                       </div>
                     )}
                   </>

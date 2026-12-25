@@ -3,6 +3,8 @@
 const { createHash, timingSafeEqual } = require("node:crypto");
 const filmFields = "id,kinopoisk_id,title,year,poster,api_rating,personal_rating,review";
 const listCodes = ["planned", "watched"];
+const maxBodyBytes = 4 * 1024 * 1024;
+const insertPreference = "resolution=ignore-duplicates,missing=default,return=representation";
 
 // Возвращает безопасный HTTPS-адрес постера для карточки.
 function readPoster(value) {
@@ -36,15 +38,23 @@ function matchesPassword(value, expected) {
 
 // Читает ограниченный по размеру JSON от Vercel или локального сервера.
 async function readBody(req) {
-  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === "string") return req.body.length <= 8192 ? JSON.parse(req.body) : null;
-  let body = "";
-  req.setEncoding("utf8");
-  for await (const chunk of req) {
-    body += chunk;
-    if (body.length > 8192) return null;
+  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+    return Buffer.byteLength(JSON.stringify(req.body)) <= maxBodyBytes ? req.body : null;
   }
-  return JSON.parse(body);
+  if (typeof req.body === "string" || Buffer.isBuffer(req.body)) {
+    return Buffer.byteLength(req.body) <= maxBodyBytes ? JSON.parse(req.body) : null;
+  }
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > maxBodyBytes) {
+      req.resume();
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
 // Проверяет оценку и длину отзыва перед записью.
@@ -73,6 +83,25 @@ function newFilm(body) {
   };
 }
 
+// Проверяет весь импорт до записи и сохраняет только новые фильмы.
+async function importFilms(films, lists, send, request) {
+  if (!Array.isArray(films) || films.length === 0) return send(400, { error: "INVALID_INPUT" });
+  const entries = new Map();
+  for (const film of films) {
+    const list = lists.find(({ code }) => code === film?.status);
+    if (!list || !Number.isSafeInteger(film.id) || film.id <= 0) return send(400, { error: "INVALID_INPUT" });
+    const values = newFilm(film);
+    if (!values) return send(400, { error: "INVALID_INPUT" });
+    if (!entries.has(film.id)) entries.set(film.id, { ...values, list_id: list.id });
+  }
+  const rows = await request("films", { select: "kinopoisk_id", on_conflict: "kinopoisk_id" },
+    "POST", [...entries.values()], insertPreference);
+  if (!Array.isArray(rows) || rows.some((row) => !entries.has(row?.kinopoisk_id))) {
+    return send(502, { error: "UPSTREAM_ERROR" });
+  }
+  return send(200, { addedIds: rows.map(({ kinopoisk_id }) => kinopoisk_id) });
+}
+
 // Выполняет одно изменение после проверки пароля и входных данных.
 async function writeCatalog(req, send, request) {
   const expected = process.env.CATALOG_EDITOR_PASSWORD;
@@ -80,16 +109,19 @@ async function writeCatalog(req, send, request) {
 
   let body;
   try {
-    if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json"
-      || Number(req.headers["content-length"]) > 8192) return send(400, { error: "INVALID_INPUT" });
+    if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
+      return send(400, { error: "INVALID_INPUT" });
+    }
+    if (Number(req.headers["content-length"]) > maxBodyBytes) return send(413, { error: "PAYLOAD_TOO_LARGE" });
     body = await readBody(req);
   } catch {
     return send(400, { error: "INVALID_INPUT" });
   }
+  if (body === null) return send(400, { error: "INVALID_INPUT" });
   if (!matchesPassword(body?.password, expected)) return send(401, { error: "INVALID_PASSWORD" });
   const { action, id, status } = body;
   if (action === "unlock") return send(200, { unlocked: true });
-  if (!["add", "move", "rate", "remove"].includes(action) || !Number.isSafeInteger(id) || id <= 0) {
+  if (action !== "import" && (!["add", "move", "rate", "remove"].includes(action) || !Number.isSafeInteger(id) || id <= 0)) {
     return send(400, { error: "INVALID_INPUT" });
   }
 
@@ -107,11 +139,12 @@ async function writeCatalog(req, send, request) {
   if (!Array.isArray(lists) || !listCodes.every((code) => lists.some((list) => list.code === code && Number.isSafeInteger(list.id)))) {
     return send(502, { error: "UPSTREAM_ERROR" });
   }
+  if (action === "import") return importFilms(body.films, lists, send, request);
   if (action === "add" || action === "move") values.list_id = lists.find((list) => list.code === status).id;
 
   const select = `${filmFields},list_id`;
   if (action === "add") {
-    const rows = await request("films", { select, on_conflict: "kinopoisk_id" }, "POST", values, "resolution=ignore-duplicates,return=representation");
+    const rows = await request("films", { select, on_conflict: "kinopoisk_id" }, "POST", values, insertPreference);
     if (Array.isArray(rows) && rows.length === 0) return send(409, { error: "DUPLICATE" });
     if (!Array.isArray(rows) || rows.length !== 1) return send(502, { error: "UPSTREAM_ERROR" });
     return send(200, { film: toFilm(rows[0], status) });

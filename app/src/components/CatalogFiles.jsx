@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { catalogFileLimit, parseCatalog } from '../lib/catalog-storage'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { catalogFileLimit, normalizeCatalogFilm, parseCatalog, sharedCatalogFileLimit } from '../lib/catalog-storage'
 import { Button } from './ui/button'
 
 // Скачивает копию всего каталога в формате JSON.
-function downloadCatalog(films) {
+function downloadCatalog(films, shared) {
   const blob = new Blob([JSON.stringify({ version: 2, films }, null, 2)], { type: 'application/json;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -11,7 +11,7 @@ function downloadCatalog(films) {
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, '0')).join('-')
   link.href = url
-  link.download = `kinova-catalog-${day}.json`
+  link.download = shared ? `kinova-shared-catalog-${day}.json` : `kinova-catalog-${day}.json`
   link.hidden = true
   try {
     document.body.append(link)
@@ -23,7 +23,7 @@ function downloadCatalog(films) {
 }
 
 // Показывает скачивание и импорт каталога с подтверждением.
-export default function CatalogFiles({ catalog, onImportActiveChange }) {
+export default function CatalogFiles({ catalog, onImportActiveChange, shared = false }) {
   const [reading, setReading] = useState(false)
   const [preview, setPreview] = useState(null)
   const [importStatus, setImportStatus] = useState('')
@@ -31,6 +31,11 @@ export default function CatalogFiles({ catalog, onImportActiveChange }) {
   const fileInput = useRef(null)
   const chooseButton = useRef(null)
   const previewTitle = useRef(null)
+  const fieldId = useId()
+  const hintId = `${fieldId}-hint`
+  const previewId = `${fieldId}-preview`
+  const fileLimit = shared ? sharedCatalogFileLimit : catalogFileLimit
+  const limitMiB = fileLimit / (1024 * 1024)
   const disabled = catalog.locked || catalog.saving
   const visiblePreview = catalog.locked ? null : preview
 
@@ -41,7 +46,10 @@ export default function CatalogFiles({ catalog, onImportActiveChange }) {
   // Передаёт каталог браузеру для скачивания.
   function exportCatalog() {
     try {
-      downloadCatalog(catalog.films)
+      const films = shared
+        ? [...catalog.films].reverse().map((film) => normalizeCatalogFilm({ ...film, nameRu: film.title }))
+        : catalog.films
+      downloadCatalog(films, shared)
       setExportStatus('Файл передан браузеру для скачивания.')
     } catch {
       setExportStatus('Не удалось подготовить файл. Попробуйте ещё раз.')
@@ -56,8 +64,8 @@ export default function CatalogFiles({ catalog, onImportActiveChange }) {
     if (!file || disabled || reading) return
 
     setPreview(null)
-    if (file.size > catalogFileLimit) {
-      setImportStatus('Файл больше 5 МиБ. Выберите файл меньшего размера.')
+    if (file.size > fileLimit) {
+      setImportStatus(`Файл больше ${limitMiB} МиБ. Выберите файл меньшего размера.`)
       onImportActiveChange(false)
       return
     }
@@ -100,28 +108,28 @@ export default function CatalogFiles({ catalog, onImportActiveChange }) {
     if (disabled || !visiblePreview || visiblePreview.films.length === visiblePreview.existing) return
     const added = await catalog.importFilms(visiblePreview.films)
     if (added === null) return
-    setImportStatus(`Добавлено фильмов: ${added}. Уже были в каталоге: ${visiblePreview.existing}.`)
+    setImportStatus(`Добавлено фильмов: ${added}. Уже были в каталоге: ${visiblePreview.films.length - added}.`)
     setPreview(null)
     onImportActiveChange(false)
-    document.getElementById('catalog-title')?.focus()
+    document.getElementById(shared ? 'shared-catalog-title' : 'catalog-title')?.focus()
   }
 
   return (
     <div className="mt-6 grid gap-4">
       <div>
-        <Button type="button" disabled={disabled} onClick={exportCatalog}>Скачать каталог</Button>
+        <Button type="button" disabled={shared ? catalog.saving : disabled} onClick={exportCatalog}>{shared ? 'Скачать общий каталог' : 'Скачать каталог'}</Button>
         <p role="status" className="mt-2 text-label text-on-surface-variant empty:hidden">{exportStatus}</p>
       </div>
-      <div>
-        <Button ref={chooseButton} type="button" disabled={disabled || reading} aria-describedby="catalog-import-hint" onClick={() => fileInput.current?.click()}>Выбрать файл каталога</Button>
-        <label htmlFor="catalog-import-file" className="sr-only">Файл каталога</label>
-        <input id="catalog-import-file" ref={fileInput} type="file" accept=".json,application/json" hidden disabled={disabled || reading} onChange={readCatalog} />
-        <p id="catalog-import-hint" className="mt-2 text-label text-on-surface-variant">JSON до 5 МиБ. Перед записью покажем, какие изменения будут внесены.</p>
+      {(!shared || catalog.editing) && <div>
+        <Button ref={chooseButton} type="button" disabled={disabled || reading} aria-describedby={hintId} onClick={() => fileInput.current?.click()}>{shared ? 'Выбрать JSON для общего каталога' : 'Выбрать файл каталога'}</Button>
+        <label htmlFor={fieldId} className="sr-only">Файл каталога</label>
+        <input id={fieldId} ref={fileInput} type="file" accept=".json,application/json" hidden disabled={disabled || reading} onChange={readCatalog} />
+        <p id={hintId} className="mt-2 text-label text-on-surface-variant">JSON до {limitMiB} МиБ. Перед записью покажем, какие изменения будут внесены.</p>
         <p role="status" className="mt-2 text-label text-on-surface-variant empty:hidden">{catalog.locked && (preview || reading) ? 'Импорт не выполнен. Перезагрузите страницу.' : importStatus}</p>
-      </div>
+      </div>}
       {visiblePreview && (
-        <section aria-labelledby="catalog-import-title" className="grid gap-4 rounded-md3-md border border-outline bg-surface-container p-4 wrap-anywhere">
-          <h3 id="catalog-import-title" ref={previewTitle} tabIndex={-1} className="text-title font-semibold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">Предварительная проверка файла</h3>
+        <section aria-labelledby={previewId} className="grid gap-4 rounded-md3-md border border-outline bg-surface-container p-4 wrap-anywhere">
+          <h3 id={previewId} ref={previewTitle} tabIndex={-1} className="text-title font-semibold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">Предварительная проверка файла</h3>
           <p>Файл: {visiblePreview.name}</p>
           <ul className="grid gap-2">
             <li>Уникальных фильмов: {visiblePreview.films.length}</li>

@@ -16,6 +16,7 @@ export default function App() {
   const sharedCatalog = useSharedCatalog()
   const [action, setAction] = useState(null)
   const [importActive, setImportActive] = useState(false)
+  const [sharedImportActive, setSharedImportActive] = useState(false)
 
   // Открывает подтверждение с предварительно выбранным списком.
   function openAdd(film, status, trigger, shared = false) {
@@ -44,7 +45,7 @@ export default function App() {
   // Показывает одинаковые действия на карточках поиска и подборок.
   function renderAddActions(film) {
     if (sharedCatalog.editing) {
-      return <CatalogAddActions film={film} catalog={sharedCatalog} onAdd={(movie, status, trigger) => openAdd(movie, status, trigger, true)} />
+      return <CatalogAddActions film={film} catalog={sharedCatalog} importActive={sharedImportActive} onAdd={(movie, status, trigger) => openAdd(movie, status, trigger, true)} />
     }
     return <CatalogAddActions film={film} catalog={catalog} importActive={importActive} onAdd={openAdd} />
   }
@@ -63,7 +64,7 @@ export default function App() {
 
         <DiscoverSection renderActions={renderAddActions} />
 
-        <SharedCatalogSection catalog={sharedCatalog} onRate={(film, trigger) => openRating(film, trigger, true)} />
+        <SharedCatalogSection catalog={sharedCatalog} importActive={sharedImportActive} onImportActiveChange={setSharedImportActive} onRate={(film, trigger) => openRating(film, trigger, true)} />
 
         <CatalogSection catalog={catalog} importActive={importActive} onImportActiveChange={setImportActive} onRate={openRating} />
 

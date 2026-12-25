@@ -6,6 +6,7 @@ export const catalogLists = [
 ]
 export const reviewLimit = 500
 export const catalogFileLimit = 5 * 1024 * 1024
+export const sharedCatalogFileLimit = 4 * 1024 * 1024
 
 // Очищает необязательный текст из записи каталога.
 function readText(value) {

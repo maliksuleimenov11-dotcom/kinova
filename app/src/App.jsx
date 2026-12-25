@@ -7,22 +7,24 @@ import CatalogDialog from './components/CatalogDialog'
 import CatalogSection from './components/CatalogSection'
 import SharedCatalogSection from './components/SharedCatalogSection'
 import { useCatalog } from './lib/useCatalog'
+import { useSharedCatalog } from './lib/useSharedCatalog'
 import logo from '../../images/logo.jpg'
 
 // Показывает разделы «Киновы» в порядке старой страницы.
 export default function App() {
   const catalog = useCatalog()
+  const sharedCatalog = useSharedCatalog()
   const [action, setAction] = useState(null)
   const [importActive, setImportActive] = useState(false)
 
   // Открывает подтверждение с предварительно выбранным списком.
-  function openAdd(film, status, trigger) {
-    setAction({ type: 'add', film, status, trigger, open: true })
+  function openAdd(film, status, trigger, shared = false) {
+    setAction({ type: 'add', film, status, trigger, shared, open: true })
   }
 
   // Открывает редактор личной оценки и отзыва.
-  function openRating(film, trigger) {
-    setAction({ type: 'rating', film, trigger, open: true })
+  function openRating(film, trigger, shared = false) {
+    setAction({ type: 'rating', film, trigger, shared, open: true })
   }
 
   // Закрывает окно, оставляя Radix время вернуть фокус.
@@ -35,12 +37,15 @@ export default function App() {
     event.preventDefault()
     const trigger = action.trigger
     if (trigger.isConnected && !trigger.disabled) trigger.focus()
-    else document.getElementById('catalog-title')?.focus()
+    else document.getElementById(action.shared ? 'shared-catalog-title' : 'catalog-title')?.focus()
     setAction(null)
   }
 
   // Показывает одинаковые действия на карточках поиска и подборок.
   function renderAddActions(film) {
+    if (sharedCatalog.editing) {
+      return <CatalogAddActions film={film} catalog={sharedCatalog} onAdd={(movie, status, trigger) => openAdd(movie, status, trigger, true)} />
+    }
     return <CatalogAddActions film={film} catalog={catalog} importActive={importActive} onAdd={openAdd} />
   }
 
@@ -58,7 +63,7 @@ export default function App() {
 
         <DiscoverSection renderActions={renderAddActions} />
 
-        <SharedCatalogSection />
+        <SharedCatalogSection catalog={sharedCatalog} onRate={(film, trigger) => openRating(film, trigger, true)} />
 
         <CatalogSection catalog={catalog} importActive={importActive} onImportActiveChange={setImportActive} onRate={openRating} />
 
@@ -79,7 +84,7 @@ export default function App() {
       <footer className="mx-auto flex w-[calc(100%-32px)] max-w-[1040px] flex-col justify-between gap-4 border-t border-outline py-6 text-label text-on-surface-variant sm:w-[calc(100%-48px)] sm:flex-row">
         Кинова <span>Место для ваших будущих кинооткрытий</span>
       </footer>
-      {action && <CatalogDialog action={action} catalog={catalog} onClose={closeDialog} onRestoreFocus={restoreFocus} />}
+      {action && <CatalogDialog action={action} catalog={action.shared ? sharedCatalog : catalog} onClose={closeDialog} onRestoreFocus={restoreFocus} />}
     </>
   )
 }

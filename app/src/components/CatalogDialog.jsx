@@ -36,9 +36,9 @@ export default function CatalogDialog({ action, catalog, onClose, onRestoreFocus
   return (
     <Dialog open={action.open} onOpenChange={(open) => { if (!open && !catalog.saving) onClose() }}>
       <DialogContent showCloseButton={false} onCloseAutoFocus={onRestoreFocus} className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md3-lg border border-outline bg-surface-container text-on-surface shadow-level-3">
-        <DialogTitle className="text-title">{adding ? 'Добавить в каталог' : 'Оценка и отзыв'}</DialogTitle>
+        <DialogTitle className="text-title">{adding ? (action.shared ? 'Добавить в общий каталог' : 'Добавить в каталог') : 'Оценка и отзыв'}</DialogTitle>
         <DialogDescription className="text-body text-on-surface-variant wrap-anywhere">
-          {film.nameRu || film.nameOriginal || 'Название неизвестно'}
+          {film.title || film.nameRu || film.nameOriginal || 'Название неизвестно'}
         </DialogDescription>
         <form className="grid min-w-0 gap-4" onSubmit={handleSubmit}>
           {adding ? (
